@@ -1,0 +1,2 @@
+# Written by meson from config.py.in.
+APP_ID = "@APP_ID@"

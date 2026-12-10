@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=FP6 Settings
+GenericName=Device Settings
+Comment=Trusted Wi-Fi networks and the active SIM
+Exec=fp6-settings
+Icon=de.nexumia.Fp6Settings
+Terminal=false
+Categories=GTK;Settings;
+Keywords=fp6;fairphone;wifi;wlan;firewall;trusted;sim;esim;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

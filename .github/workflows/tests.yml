@@ -1,0 +1,63 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+      - name: Install dependencies
+        run: |
+          apt=(sudo env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 -o Acquire::Retries=5)
+          "${apt[@]}" update -q
+          "${apt[@]}" install -y -q --no-install-recommends \
+            python3-pytest python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-soup-3.0 gir1.2-secret-1 \
+            librsvg2-common appstream desktop-file-utils dbus xvfb meson ninja-build
+      - name: Validate metadata
+        run: |
+          desktop-file-validate data/*.desktop
+          appstreamcli validate --no-net data/*.metainfo.xml
+          grep -Eiq '^X-Purism-FormFactor=.*mobile;' data/*.desktop
+      - name: Run tests
+        env:
+          PHOSH_TOOLKIT_TEST_KEYRING: memory
+        run: dbus-run-session -- xvfb-run -a /usr/bin/python3 -m pytest -v
+      - name: Install and start
+        # The installed app with invented data: it must still run after
+        # five seconds (timeout's status 124).
+        env:
+          FP6_SETTINGS_DEMO: '1'
+          PHOSH_TOOLKIT_TEST_KEYRING: memory
+        run: |
+          meson setup _build --prefix="$RUNNER_TEMP/prefix"
+          meson install -C _build
+          meson test -C _build --print-errorlogs
+          status=0
+          dbus-run-session -- xvfb-run -a timeout 5 "$RUNNER_TEMP/prefix/bin/fp6-settings" || status=$?
+          test "$status" -eq 124
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+      - name: Install the pinned tools
+        run: |
+          python3 -m venv /tmp/lint
+          /tmp/lint/bin/pip install --no-cache-dir -r requirements-dev.txt
+      - name: Ruff
+        run: |
+          /tmp/lint/bin/ruff check --output-format github .
+          /tmp/lint/bin/ruff format --check .

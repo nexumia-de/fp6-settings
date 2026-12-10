@@ -1,0 +1,2 @@
+option('polkit', type: 'boolean', value: false,
+  description: 'Install the polkit actions into /usr/share/polkit-1/actions, where polkit reads them (needs root)')

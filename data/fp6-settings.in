@@ -1,0 +1,9 @@
+#!@PYTHON@
+import sys
+
+# The app's package and the phosh_toolkit modules it was built with.
+sys.path.insert(1, "@PKGDATADIR@")
+
+from fp6_settings.main import main  # noqa: E402
+
+sys.exit(main(sys.argv))

@@ -1,0 +1,19 @@
+# Weekly pull requests for new versions of the GitHub Actions used here
+# and of the development tools in requirements-dev.txt. The toolkit
+# submodule moves to a new tag by hand (docs/dependencies.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dev-tools:
+        patterns: ['*']

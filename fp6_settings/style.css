@@ -1,0 +1,11 @@
+/* FP6 Settings' accent: steel blue (docs/design.md). libadwaita 1.5
+   hosts only read the named colours. */
+@define-color accent_bg_color #4a6fa5;
+@define-color accent_fg_color #ffffff;
+@define-color accent_color #4a6fa5;
+
+/* libadwaita 1.6+ derives the accent text colour from these. */
+:root {
+  --accent-bg-color: #4a6fa5;
+  --accent-fg-color: #ffffff;
+}

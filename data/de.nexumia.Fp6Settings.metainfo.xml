@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>de.nexumia.Fp6Settings</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>FP6 Settings</name>
+  <summary>Trusted Wi-Fi networks and the active SIM</summary>
+  <description>
+    <p>
+      FP6 Settings puts settings of a Fairphone 6 under Phosh on one page
+      that otherwise need a terminal: which Wi-Fi networks are trusted by
+      the firewall, and which of the two SIMs the modem uses.
+    </p>
+    <p>
+      The app is a front end for the commands fp6-trusted-wlan and fp6-sim
+      and needs them on the phone. Changes ask for the administrator
+      password.
+    </p>
+  </description>
+  <developer id="de.nexumia">
+    <name>suitably</name>
+  </developer>
+  <url type="homepage">https://github.com/nexumia-de/fp6-settings</url>
+  <url type="bugtracker">https://github.com/nexumia-de/fp6-settings/issues</url>
+  <url type="vcs-browser">https://github.com/nexumia-de/fp6-settings</url>
+  <url type="donation">https://liberapay.com/suitably</url>
+  <launchable type="desktop-id">de.nexumia.Fp6Settings.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Settings</category>
+  </categories>
+  <recommends>
+    <display_length compare="ge">360</display_length>
+  </recommends>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+</component>
