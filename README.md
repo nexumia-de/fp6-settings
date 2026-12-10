@@ -3,9 +3,9 @@
 Settings of a Fairphone 6 under [Phosh](https://phosh.mobi/) that
 otherwise need a terminal, on one page:
 
-- **Trusted Wi-Fi**: whether the firewall trusts the connected Wi-Fi
-  network (SSH, KDE Connect, LocalSend and AusweisApp are reachable only
-  on trusted networks), and the other trusted networks.
+- **Trusted Wi-Fi**: the Wi-Fi networks the firewall trusts (SSH, KDE
+  Connect, LocalSend and AusweisApp are reachable only on those); trust
+  the connected network or stop trusting one.
 - **SIM**: which of the two SIMs (eSIM or physical) the modem uses, and
   the mobile network it is on.
 

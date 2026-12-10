@@ -15,16 +15,23 @@ NetworkManager connections.
 
 | | |
 |---|---|
-| Command | `/usr/local/sbin/fp6-trusted-wlan add` / `remove` (root): the network connected right now |
+| Command | `/usr/local/sbin/fp6-trusted-wlan add` (root): trust the connected network; `remove [uuid]` (root): stop trusting the connected network or the one with that connection UUID |
 | State | `/etc/fp6-trusted-wlan.conf` (one connection UUID per line, world-readable) |
 | Names | `nmcli -t -f DEVICE,TYPE,CON-UUID device status`, `nmcli -t -f UUID,NAME connection show` |
 
-Shown: a switch for the connected network, and the other trusted
-networks as rows. A UUID whose connection was deleted is shown as
-"Deleted Network".
+Shown: the trusted networks in the order of the list, the connected one
+marked "Connected", each with a button that stops trusting it; below
+them a row that trusts the connected network (hidden when it already is
+trusted, insensitive without a Wi-Fi connection). A UUID whose
+connection was deleted is shown as "Deleted Network". A change acts
+after the password; there is no confirmation and no undo toast, because
+undoing would ask for the password again.
 
-Limit: the command only knows the connected network, so another trusted
-network cannot be removed from the app; connect to it first.
+The first version of the command only knew the connected network. The
+app reads the usage text (`fp6-trusted-wlan --help` prints it and
+changes nothing): without `[uuid]` in it, only the connected network
+gets a remove button, and the app never passes a UUID, which that
+version would ignore and remove the connected network instead.
 
 # SIM
 
@@ -52,4 +59,5 @@ files and commands (as the user, no change made). The changes
 themselves, the password dialog and the app window on the phone's screen
 were **not** checked: they need the administrator password and
 interrupt the mobile connection. Checked instead with `DemoHost` in the
-tests and by starting the installed app on a Broadway display.
+tests and by starting the installed app on a Broadway display. The
+list layout of Trusted Wi-Fi (same day) was checked the same way.

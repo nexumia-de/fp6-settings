@@ -21,6 +21,9 @@ class DemoHost:
         self.active = HOME
         self.slot = 2
         self.tools = {wifi.TOOL, sim.TOOL}
+        # False: the first fp6-trusted-wlan, which only knows the
+        # connected network.
+        self.takes_uuid = True
         # Exit status of the next command run as root (authentication
         # dismissed, tool failed); 0 lets it change the state.
         self.root_code = 0
@@ -45,6 +48,9 @@ class DemoHost:
                 f"{uuid}:{name.replace(':', chr(92) + ':')}" for uuid, name in self.names.items()
             ]
             return Result(0, "\n".join(lines) + "\n", "")
+        if argv[0] == wifi.TOOL:
+            arg = " [uuid]" if self.takes_uuid else ""
+            return Result(2, "", f"usage: fp6-trusted-wlan add{arg}|remove{arg}|list|sync\n")
         if argv[0] == "mmcli":
             modem = {
                 "3gpp": {"operator-name": "Example Mobile", "registration-state": "home"},
@@ -57,11 +63,15 @@ class DemoHost:
         self.root_calls.append(list(argv))
         if self.root_code:
             return Result(self.root_code, "", "demo: failed")
-        if argv[0] == wifi.TOOL and self.active:
-            if argv[1] == "add" and self.active not in self.trusted:
-                self.trusted.append(self.active)
-            if argv[1] == "remove" and self.active in self.trusted:
-                self.trusted.remove(self.active)
+        if argv[0] == wifi.TOOL:
+            # As the tool: the UUID if it takes one, else the connected network.
+            uuid = argv[2] if self.takes_uuid and len(argv) > 2 else self.active
+            if uuid is None:
+                return Result(1, "", "no Wi-Fi network connected")
+            if argv[1] == "add" and uuid not in self.trusted:
+                self.trusted.append(uuid)
+            if argv[1] == "remove" and uuid in self.trusted:
+                self.trusted.remove(uuid)
         if argv[0] == sim.TOOL:
             self.slot = next(n for n, _, arg in sim.SLOTS if arg == argv[1])
         return Result(0, "", "")

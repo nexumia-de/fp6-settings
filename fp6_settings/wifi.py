@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 TOOL = "/usr/local/sbin/fp6-trusted-wlan"
 # One NetworkManager connection UUID per line, written by TOOL.
 LIST = "/etc/fp6-trusted-wlan.conf"
+# In TOOL's usage text since it takes a UUID after add and remove; the
+# first version only knew the connected network.
+_TAKES_UUID = "[uuid]"
 
 
 @dataclass(frozen=True)
@@ -19,11 +22,19 @@ class Network:
 class State:
     # False: TOOL is not installed on this phone.
     available: bool = False
+    # TOOL can remove a network that is not connected.
+    takes_uuid: bool = False
     # The Wi-Fi network connected right now.
     current: Network | None = None
-    current_trusted: bool = False
-    # Trusted networks other than the current one.
-    others: list[Network] = field(default_factory=list)
+    # In the order of the list.
+    trusted: list[Network] = field(default_factory=list)
+
+    @property
+    def current_trusted(self):
+        return self.current in self.trusted
+
+    def removable(self, network):
+        return self.takes_uuid or network == self.current
 
 
 def parse_list(text):
@@ -55,7 +66,8 @@ def parse_names(text):
 def load(host):
     if not host.executable(TOOL):
         return State()
-    trusted = parse_list(host.read(LIST))
+    # An unknown argument prints the usage and changes nothing.
+    usage = host.run([TOOL, "--help"])
     active = parse_active(
         host.run(["nmcli", "-t", "-f", "DEVICE,TYPE,CON-UUID", "device", "status"]).out
     )
@@ -66,13 +78,20 @@ def load(host):
 
     return State(
         available=True,
+        takes_uuid=_TAKES_UUID in usage.out + usage.err,
         current=network(active) if active else None,
-        current_trusted=active in trusted,
-        others=[network(uuid) for uuid in trusted if uuid != active],
+        trusted=[network(uuid) for uuid in parse_list(host.read(LIST))],
     )
 
 
-def set_trusted(host, trusted):
-    """Trust the connected network or stop trusting it; asks for the
-    root password."""
-    return host.run_as_root([TOOL, "add" if trusted else "remove"])
+def add_current(host):
+    """Trust the connected network; asks for the root password."""
+    return host.run_as_root([TOOL, "add"])
+
+
+def remove(host, state, network):
+    """Stop trusting `network`; asks for the root password. Without a
+    UUID TOOL removes the connected network, which every version can."""
+    if network == state.current:
+        return host.run_as_root([TOOL, "remove"])
+    return host.run_as_root([TOOL, "remove", network.uuid])

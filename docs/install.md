@@ -24,7 +24,9 @@ meson install -C _build
 
 Installed: `bin/fp6-settings`, the package and the toolkit's
 `phosh_toolkit` under `share/fp6-settings/`, the desktop file, metainfo
-and icon. Update: `git pull --recurse-submodules`, then
+and icon; the icon cache and the desktop database of the prefix are
+refreshed, without which a running Phosh does not show a new icon.
+Update: `git pull --recurse-submodules`, then
 `meson install -C _build` again. Remove: `ninja -C _build uninstall`.
 
 # polkit actions

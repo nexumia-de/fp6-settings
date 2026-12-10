@@ -2,7 +2,7 @@ import pytest
 from phosh_toolkit.testing import run_until
 
 from fp6_settings import sim, wifi
-from fp6_settings.demo import DemoHost
+from fp6_settings.demo import HOME, OFFICE, DemoHost
 from fp6_settings.host import DISMISSED
 from fp6_settings.sim_group import SimGroup
 from fp6_settings.wifi_group import WifiGroup
@@ -32,72 +32,89 @@ class Harness:
 
 
 def titles(group):
-    return [row.get_title() for row in group._others]
+    return [row.get_title() for row in group.rows]
 
 
-def test_wifi_shows_the_connected_and_the_other_trusted_networks():
+def test_wifi_lists_trusted_networks_and_offers_the_connected_one():
     h = Harness(WifiGroup, wifi, DemoHost())
-    assert h.group.switch.get_title() == "Home"
-    assert h.group.switch.get_sensitive() and not h.group.switch.get_active()
     assert titles(h.group) == ["Office"]
+    assert h.group.add_row.get_visible() and h.group.add_row.get_sensitive()
+    assert h.group.add_row.get_subtitle() == "Home"
     assert h.host.root_calls == []
 
 
-def test_wifi_switch_trusts_the_connected_network():
+def test_wifi_add_trusts_the_connected_network():
     h = Harness(WifiGroup, wifi, DemoHost())
-    h.group.switch.set_active(True)
-    assert not h.group.switch.get_sensitive()
+    h.group.add_row.activate()
+    assert not h.group.get_sensitive()
     h.wait()
     assert h.host.root_calls == [[wifi.TOOL, "add"]]
-    assert h.group.switch.get_active() and h.group.switch.get_sensitive()
-    assert h.toasts == []
-    h.group.switch.set_active(False)
-    h.wait(2)
-    assert h.host.root_calls[-1] == [wifi.TOOL, "remove"]
-    assert not h.group.switch.get_active()
+    assert titles(h.group) == ["Office", "Home"]
+    assert h.group.rows[1].get_subtitle() == "Connected"
+    # Nothing left to add.
+    assert not h.group.add_row.get_visible()
+    assert h.group.get_sensitive() and h.toasts == []
 
 
-def test_wifi_dismissed_password_goes_back_without_a_message():
+def test_wifi_remove_button_stops_trusting_that_network():
+    h = Harness(WifiGroup, wifi, DemoHost())
+    h.group.remove_buttons[OFFICE].emit("clicked")
+    h.wait()
+    assert h.host.root_calls == [[wifi.TOOL, "remove", OFFICE]]
+    assert titles(h.group) == ["No Trusted Networks"]
+    assert h.group.remove_buttons == {}
+
+
+def test_wifi_first_tool_version_offers_remove_for_the_connected_network_only():
+    host = DemoHost()
+    host.takes_uuid = False
+    host.trusted = [OFFICE, HOME]
+    h = Harness(WifiGroup, wifi, host)
+    assert list(h.group.remove_buttons) == [HOME]
+    h.group.remove_buttons[HOME].emit("clicked")
+    h.wait()
+    assert h.host.root_calls == [[wifi.TOOL, "remove"]]
+    assert titles(h.group) == ["Office"]
+
+
+def test_wifi_dismissed_password_changes_nothing_without_a_message():
     h = Harness(WifiGroup, wifi, DemoHost())
     h.host.root_code = DISMISSED
-    h.group.switch.set_active(True)
+    h.group.add_row.activate()
     h.wait()
-    assert not h.group.switch.get_active()
-    assert h.toasts == []
-    # Going back was not taken for another change by the user.
-    assert len(h.host.root_calls) == 1
+    assert titles(h.group) == ["Office"] and h.toasts == []
+    assert h.group.get_sensitive() and len(h.host.root_calls) == 1
 
 
-def test_wifi_failure_goes_back_with_a_message():
+def test_wifi_failure_shows_a_message():
     h = Harness(WifiGroup, wifi, DemoHost())
     h.host.root_code = 1
-    h.group.switch.set_active(True)
+    h.group.add_row.activate()
     h.wait()
-    assert not h.group.switch.get_active()
+    assert titles(h.group) == ["Office"]
     assert h.toasts == ["Could not change the trusted networks"]
 
 
-def test_wifi_keeps_the_row_while_a_change_runs():
+def test_wifi_keeps_the_list_while_a_change_runs():
     h = Harness(WifiGroup, wifi, DemoHost())
-    h.group.switch.set_active(True)
+    h.group.add_row.activate()
     # The window reloads (it became active again) before the command ended.
     h.group.show(wifi.State(available=True))
-    assert h.group.switch.get_active() and not h.group.switch.get_sensitive()
+    assert titles(h.group) == ["Office"] and not h.group.get_sensitive()
     h.wait()
 
 
-def test_wifi_without_connection_or_tool_cannot_be_switched():
+def test_wifi_without_connection_or_tool_cannot_add():
     host = DemoHost()
     host.active = None
     h = Harness(WifiGroup, wifi, host)
-    assert h.group.switch.get_title() == "Not Connected to Wi-Fi"
-    assert not h.group.switch.get_sensitive()
     assert titles(h.group) == ["Office"]
+    assert h.group.add_row.get_visible() and not h.group.add_row.get_sensitive()
+    assert h.group.add_row.get_subtitle() == "Not connected to Wi-Fi"
     host.tools = set()
     h.changed()
-    assert h.group.switch.get_title() == "Not Available"
-    assert not h.group.switch.get_sensitive()
-    assert titles(h.group) == []
+    assert titles(h.group) == ["Not Available"]
+    assert not h.group.add_row.get_visible()
 
 
 def test_sim_shows_and_switches_the_slot():
@@ -133,9 +150,9 @@ def test_window_loads_and_reloads_after_a_change():
     host = DemoHost()
     window = Window(None, host)
     run_until(lambda: window.loaded >= 1)
-    assert window.wifi.switch.get_title() == "Home"
+    assert titles(window.wifi) == ["Office"]
     assert window.sim.active.get_selected() == 0
-    window.wifi.switch.set_active(True)
+    window.wifi.add_row.activate()
     run_until(lambda: window.loaded >= 2)
-    assert window.wifi.switch.get_active() and window.wifi.switch.get_sensitive()
+    assert titles(window.wifi) == ["Office", "Home"] and window.wifi.get_sensitive()
     window.destroy()

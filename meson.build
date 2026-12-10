@@ -6,6 +6,7 @@ project('fp6-settings',
 
 app_id = 'de.nexumia.Fp6Settings'
 fs = import('fs')
+gnome = import('gnome')
 python = import('python').find_installation('python3')
 # The app's own directory, also with a prefix in the home directory: the
 # package and the phosh_toolkit it was built with (docs/architecture.md).
@@ -69,6 +70,9 @@ install_data('data/icons/hicolor/scalable/apps' / app_id + '.svg',
 if get_option('polkit')
   install_data('data' / app_id + '.policy', install_dir: '/usr/share/polkit-1/actions')
 endif
+
+# A running shell only sees a new icon and launcher after these.
+gnome.post_install(gtk_update_icon_cache: true, update_desktop_database: true)
 
 desktop_file_validate = find_program('desktop-file-validate', required: false)
 if desktop_file_validate.found()

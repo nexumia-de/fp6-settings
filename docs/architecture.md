@@ -63,8 +63,9 @@ screenshots comes from a real phone.
 1. A module without GTK: paths of the command and its files, parse
    functions, `State`, `load(host)`, the change through
    `host.run_as_root`. Extend `DemoHost` with the command's answers.
-2. A group module with `show(state)`, the `_showing` and `_busy` guards
-   as in `wifi_group.py`.
+2. A group module with `show(state)` and the `_busy` guard as in
+   `wifi_group.py`; where setting a widget emits its change signal, also
+   the `_showing` guard as in `sim_group.py`.
 3. Add both to `window.py` (`State`, `load`, the page) and the files to
    `meson.build`.
 4. An action in `data/de.nexumia.Fp6Settings.policy` for the command's

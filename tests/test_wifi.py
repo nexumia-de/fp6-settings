@@ -19,14 +19,14 @@ def test_parse_names_unescapes_colons_and_backslashes():
     assert wifi.parse_names(text) == {"u1": "Home", "u2": "Caf: A\\B"}
 
 
-def test_load_splits_current_and_other_trusted_networks():
+def test_load_lists_trusted_networks_in_list_order():
     host = DemoHost()
     host.trusted = [OFFICE, HOME, "gone"]
     state = wifi.load(host)
-    assert state.available
+    assert state.available and state.takes_uuid
     assert state.current == wifi.Network(HOME, "Home")
     assert state.current_trusted
-    assert [n.name for n in state.others] == ["Office", "Deleted Network"]
+    assert [n.name for n in state.trusted] == ["Office", "Home", "Deleted Network"]
 
 
 def test_load_reads_escaped_names():
@@ -40,14 +40,32 @@ def test_load_without_wifi_and_without_tool():
     host.active = None
     state = wifi.load(host)
     assert state.current is None and not state.current_trusted
+    assert [n.name for n in state.trusted] == ["Office"]
     host.tools = set()
     assert wifi.load(host) == wifi.State()
 
 
-def test_set_trusted_runs_the_tool_as_root():
+def test_add_current_and_remove_run_the_tool_as_root():
     host = DemoHost()
-    assert wifi.set_trusted(host, True).ok
-    assert wifi.load(host).current_trusted
-    wifi.set_trusted(host, False)
-    assert host.root_calls == [[wifi.TOOL, "add"], [wifi.TOOL, "remove"]]
-    assert not wifi.load(host).current_trusted
+    assert wifi.add_current(host).ok
+    state = wifi.load(host)
+    assert state.current_trusted
+    # The connected network without a UUID, another one with it.
+    wifi.remove(host, state, state.current)
+    wifi.remove(host, state, wifi.Network(OFFICE, "Office"))
+    assert host.root_calls == [
+        [wifi.TOOL, "add"],
+        [wifi.TOOL, "remove"],
+        [wifi.TOOL, "remove", OFFICE],
+    ]
+    assert wifi.load(host).trusted == []
+
+
+def test_first_tool_version_can_only_remove_the_connected_network():
+    host = DemoHost()
+    host.takes_uuid = False
+    host.trusted = [OFFICE, HOME]
+    state = wifi.load(host)
+    assert not state.takes_uuid
+    assert state.removable(state.current)
+    assert not state.removable(wifi.Network(OFFICE, "Office"))

@@ -1,1 +1,1 @@
-Trusted Wi-Fi: a switch trusts the connected network or stops trusting it, and the other trusted networks are listed.
+Trusted Wi-Fi: the trusted networks are listed, each with a button to stop trusting it, and a row trusts the connected network.
