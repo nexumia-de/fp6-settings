@@ -23,6 +23,11 @@ the phone's own admin commands and services (`fp6-trusted-wlan`,
   as root, switch the SIM or toggle a network in a test or a check on
   the real phone, and never put real network names, operators or
   identifiers into tests, docs or screenshots.
+- On the phone never start the app or tests under `dbus-run-session`:
+  the temporary session starts its own document portal, which unmounts
+  the real `/run/user/<uid>/doc` when it exits, and Flatpak apps stop
+  starting (2026-12-10). Use the session bus and `FP6_SETTINGS_DEMO=1`;
+  CI runners may use `dbus-run-session`.
 - Adding a setting: [architecture](docs/architecture.md#adding-a-setting).
 - Checks: `python3 -m pytest` (needs a display for the widget tests),
   `ruff check .`, `ruff format --check .`, `reuse lint`.
