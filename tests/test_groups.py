@@ -152,6 +152,11 @@ def test_window_loads_and_reloads_after_a_change():
     run_until(lambda: window.loaded >= 1)
     assert titles(window.wifi) == ["Office"]
     assert window.sim.active.get_selected() == 0
+    assert window.calls.earpiece.get_active()
+    assert window.backup.status.get_subtitle() == "Runs daily"
+    assert not window.android.running.get_active()
+    assert window.apps.updates.get_active()
+    assert host.unit_calls == [] and host.root_calls == []
     window.wifi.add_row.activate()
     run_until(lambda: window.loaded >= 2)
     assert titles(window.wifi) == ["Office", "Home"] and window.wifi.get_sensitive()

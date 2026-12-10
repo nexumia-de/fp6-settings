@@ -1,0 +1,71 @@
+"""What every setting's group shares: show a state, run a change in a
+worker, report a failure and ask the window to reload."""
+
+from gi.repository import Adw, Gtk
+from phosh_toolkit import tasks
+
+
+class SettingGroup(Adw.PreferencesGroup):
+    def __init__(self, host, toast, changed, **properties):
+        """`toast(text)` shows a message; `changed()` runs after a change
+        so the window reloads every group."""
+        super().__init__(**properties)
+        self.host = host
+        self._toast = toast
+        self._changed = changed
+        # True while update() sets widgets: their signals are not
+        # changes by the user.
+        self.showing = False
+        # True from a change by the user until its command ended: the
+        # group stays as it is, also when the window reloads meanwhile
+        # (the password dialog makes the window inactive and active).
+        self.busy = False
+
+    def update(self, state):
+        """Set the rows from `state`; for subclasses."""
+        raise NotImplementedError
+
+    def show(self, state):
+        if self.busy:
+            return
+        self.showing = True
+        try:
+            self.update(state)
+        finally:
+            self.showing = False
+
+    def start(self, change, *args, failure, success=None):
+        """Run change(host, *args) unless update() caused the signal.
+        Afterwards: `failure` as a toast unless the password dialog was
+        dismissed, `success` as a toast if given, and a reload, also
+        after a failure, so the rows show the real state again."""
+        if self.showing or self.busy:
+            return
+        self.busy = True
+        self.set_sensitive(False)
+
+        def done(result, error):
+            self.busy = False
+            self.set_sensitive(True)
+            if error is not None or not (result.ok or result.dismissed):
+                self._toast(failure)
+            elif result.ok and success:
+                self._toast(success)
+            self._changed()
+
+        tasks.run(change, done, self.host, *args)
+
+
+def switch_row(title, subtitle, handler):
+    """An AdwSwitchRow calling handler(active) when it is switched."""
+    row = Adw.SwitchRow(title=title, subtitle=subtitle)
+    row.connect("notify::active", lambda r, _: handler(r.get_active()))
+    return row
+
+
+def button_row(title, subtitle, icon, handler):
+    """A row that runs handler() when it is activated."""
+    row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True)
+    row.add_prefix(Gtk.Image(icon_name=icon))
+    row.connect("activated", lambda _: handler())
+    return row

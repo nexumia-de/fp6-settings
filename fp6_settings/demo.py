@@ -5,7 +5,7 @@ No GTK."""
 
 import json
 
-from fp6_settings import sim, wifi
+from fp6_settings import android, apps, backup, calls, sim, wifi
 from fp6_settings.host import NOT_FOUND, Result
 
 HOME = "11111111-1111-4111-8111-111111111111"
@@ -20,7 +20,24 @@ class DemoHost:
         # UUID of the connected network, or None.
         self.active = HOME
         self.slot = 2
-        self.tools = {wifi.TOOL, sim.TOOL}
+        self.tools = {wifi.TOOL, sim.TOOL, calls.GAIN_TOOL}
+        self.gain = 1
+        # Units by (name, user unit?): [active state, unit file state];
+        # a unit not listed here does not exist.
+        self.units = {
+            (calls.IMSD, False): ["active", "enabled"],
+            (calls.EARPIECE, True): ["active", "enabled"],
+            (backup.SERVICE, False): ["inactive", "static"],
+            (backup.TIMER, False): ["active", "enabled"],
+            (android.CONTAINER, False): ["inactive", "disabled"],
+            (apps.UPDATES, True): ["active", "enabled"],
+            (apps.PORTAL, True): ["active", "static"],
+        }
+        # 2026-12-01 03:52 UTC.
+        self.last_backup = 1796097120.0
+        # Exit status and error text of the next change of a system unit.
+        self.unit_error = None
+        self.unit_calls = []
         # False: the first fp6-trusted-wlan, which only knows the
         # connected network.
         self.takes_uuid = True
@@ -37,7 +54,39 @@ class DemoHost:
             return "".join(f"{uuid}\n" for uuid in self.trusted)
         if path == sim.SLOT_FILE:
             return f"{self.slot}\n"
+        if path == calls.ENV:
+            return f"# imsd\nGAIN={self.gain}\n"
         return None
+
+    def mtime(self, path):
+        return self.last_backup if path == backup.LAST_SUCCESS else None
+
+    def _systemctl(self, argv):
+        """What systemctl answers and does: show, start, stop, restart,
+        enable and disable, the last two also with --now."""
+        user = "--user" in argv
+        args = [a for a in argv[1:] if a != "--user"]
+        verb, name = args[0], next(a for a in args[1:] if a.endswith((".service", ".timer")))
+        unit = self.units.get((name, user))
+        if verb == "show":
+            load, active, file = ("loaded", *unit) if unit else ("not-found", "inactive", "")
+            text = f"LoadState={load}\nActiveState={active}\nUnitFileState={file}\n"
+            return Result(0, text, "")
+        self.unit_calls.append(list(argv))
+        if unit is None:
+            return Result(5, "", f"Unit {name} not found.")
+        if self.unit_error and not user:
+            return Result(*self.unit_error)
+        if verb in ("start", "restart"):
+            # A started backup runs on; the other units are up at once.
+            unit[0] = "activating" if "--no-block" in args else "active"
+        if verb == "stop":
+            unit[0] = "inactive"
+        if verb in ("enable", "disable"):
+            unit[1] = f"{verb}d"
+            if "--now" in args:
+                unit[0] = "active" if verb == "enable" else "inactive"
+        return Result(0, "", "")
 
     def run(self, argv, timeout=20):
         if argv[0] == "nmcli" and "device" in argv:
@@ -51,6 +100,8 @@ class DemoHost:
         if argv[0] == wifi.TOOL:
             arg = " [uuid]" if self.takes_uuid else ""
             return Result(2, "", f"usage: fp6-trusted-wlan add{arg}|remove{arg}|list|sync\n")
+        if argv[0] == "systemctl":
+            return self._systemctl(argv)
         if argv[0] == "mmcli":
             modem = {
                 "3gpp": {"operator-name": "Example Mobile", "registration-state": "home"},
@@ -72,6 +123,8 @@ class DemoHost:
                 self.trusted.append(uuid)
             if argv[1] == "remove" and uuid in self.trusted:
                 self.trusted.remove(uuid)
+        if argv[0] == calls.GAIN_TOOL:
+            self.gain = int(argv[1])
         if argv[0] == sim.TOOL:
             self.slot = next(n for n, _, arg in sim.SLOTS if arg == argv[1])
         return Result(0, "", "")

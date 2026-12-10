@@ -1,0 +1,68 @@
+"""The "Calls" group: repair VoLTE, the earpiece router and the
+microphone gain."""
+
+from gi.repository import Adw, Gtk
+
+from fp6_settings import calls
+from fp6_settings.group import SettingGroup, button_row, switch_row
+
+
+class CallsGroup(SettingGroup):
+    def __init__(self, host, toast, changed):
+        super().__init__(host, toast, changed, title="Calls")
+        self.repair = button_row(
+            "Repair VoLTE",
+            "",
+            "view-refresh-symbolic",
+            lambda: self.start(
+                calls.repair_volte,
+                failure="Could not restart the call service",
+                success="Call service restarted",
+            ),
+        )
+        self.add(self.repair)
+        self.earpiece = switch_row(
+            "Earpiece for Calls",
+            "",
+            lambda on: self.start(
+                calls.set_earpiece, on, failure="Could not change the earpiece router"
+            ),
+        )
+        self.add(self.earpiece)
+        self.gain = Adw.ComboRow(
+            title="Microphone Gain",
+            model=Gtk.StringList.new([f"{gain}×" for gain in calls.GAINS]),
+        )
+        self.gain.connect(
+            "notify::selected",
+            lambda row, _: self.start(
+                calls.set_gain,
+                calls.GAINS[row.get_selected()],
+                failure="Could not change the microphone gain",
+            ),
+        )
+        self.add(self.gain)
+
+    def update(self, state):
+        self.repair.set_sensitive(state.imsd.loaded)
+        self.repair.set_subtitle(
+            "Restarts the call service when calls over 4G stopped working; "
+            "calls fail for a few seconds"
+            if state.imsd.loaded
+            else "The call service imsd is not installed"
+        )
+        self.earpiece.set_active(state.earpiece.active)
+        self.earpiece.set_sensitive(state.earpiece.loaded)
+        self.earpiece.set_subtitle(
+            "Call audio goes to the earpiece instead of the speaker"
+            if state.earpiece.loaded
+            else "The earpiece router is not installed"
+        )
+        self.gain.set_selected(calls.GAINS.index(state.gain))
+        self.gain.set_sensitive(state.gain_available)
+        self.gain.set_subtitle(
+            "What the other side hears; lower it if a headset sounds overdriven. "
+            "Restarts the call service"
+            if state.gain_available
+            else "fp6-call-gain is not installed"
+        )

@@ -2,11 +2,11 @@
 Type=Application
 Name=FP6 Settings
 GenericName=Device Settings
-Comment=Trusted Wi-Fi networks and the active SIM
+Comment=Device settings that otherwise need a terminal
 Exec=fp6-settings
 Icon=de.nexumia.Fp6Settings
 Terminal=false
 Categories=GTK;Settings;
-Keywords=fp6;fairphone;wifi;wlan;firewall;trusted;sim;esim;
+Keywords=fp6;fairphone;wifi;wlan;firewall;trusted;sim;esim;volte;calls;backup;waydroid;android;
 StartupNotify=true
 X-Purism-FormFactor=Workstation;Mobile;

@@ -29,4 +29,15 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/fp6-sim</annotate>
   </action>
+  <action id="de.nexumia.Fp6Settings.call-gain">
+    <description>Change the microphone gain of calls</description>
+    <message>Authentication is required to change the microphone gain of calls</message>
+    <icon_name>de.nexumia.Fp6Settings</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/sbin/fp6-call-gain</annotate>
+  </action>
 </policyconfig>

@@ -22,34 +22,41 @@ app through an internal interface.
 | `host.py` | `Host`: run a command as the user (`run`), as root through `pkexec` (`run_as_root`), read a file, test for a program. Output is parsed in the `C` locale. Never raises for a failing command; returns `Result(code, out, err)`. |
 | `demo.py` | `DemoHost`: the same interface with invented data, changes kept in memory. |
 | `wifi.py`, `sim.py` | One setting each, no GTK: parse functions, `load(host)` returning a `State`, and the change (`set_trusted`, `switch`). |
-| `wifi_group.py`, `sim_group.py` | The `AdwPreferencesGroup` of a setting: `show(state)` and the handler that runs the change in a worker (`phosh_toolkit.tasks`). |
-| `window.py` | One page with the groups; loads all states in a worker. |
+| `units.py` | systemd units, system and user: `query` (loaded, active, activating, failed, enabled) and `change` with `systemctl`. |
+| `calls.py`, `backup.py`, `android.py`, `apps.py` | Settings that are units and files, same shape as `wifi.py`. |
+| `group.py` | `SettingGroup`: `show(state)` calls the subclass's `update`, `start(change, …)` runs a change in a worker (`phosh_toolkit.tasks`), toasts and asks for a reload; row helpers. |
+| `*_group.py` | The `AdwPreferencesGroup` of a setting: rows and `update(state)`. |
+| `window.py` | One scrolling page with the groups listed in `SETTINGS`; loads all states in a worker. |
 | `preferences.py` | The app's own preferences (style), `phosh_toolkit.settings.JsonStore`. |
 | `main.py` | `Adw.Application`: actions, About, Report a Problem (`phosh_toolkit.feedback`). |
 
 # Changes as root
 
-`Host.run_as_root` runs `pkexec <absolute path> <argument>`. polkit asks
-for the administrator password; who may authenticate is the system's
-policy, the app gets no rights of its own. Exit status 126 means the
-dialog was dismissed: the row goes back without a message. Any other
-failure shows a toast and the row goes back to the real state, because
-the group reloads after every change, successful or not.
+Two ways, both ending in polkit's password dialog; who may authenticate
+is the system's policy, the app gets no rights of its own.
 
-With `data/de.nexumia.Fp6Settings.policy` installed
-([install](install.md)), the dialog names the action ("… to switch the
-active SIM"); without it pkexec shows its generic text. The policy
-matches on the command's path, so it also applies to the command run
-with `pkexec` from a terminal.
+- **A command**: `Host.run_as_root` runs `pkexec <absolute path>
+  <argument>`. With `data/de.nexumia.Fp6Settings.policy` installed
+  ([install](install.md)) the dialog names the action ("… to switch the
+  active SIM"); without it pkexec shows its generic text. The policy
+  matches on the command's path, so it also applies to the command run
+  with `pkexec` from a terminal.
+- **A system unit**: plain `systemctl` (`units.change`); systemd asks
+  polkit itself and the dialog says "… to restart 'imsd.service'".
+
+`Result.dismissed` is true when the dialog was closed (pkexec's status
+126, or "Access denied" from systemctl): the rows go back without a
+message. Any other failure shows a toast. The group reloads after every
+change, successful or not, so the rows show the real state.
 
 # Reload
 
 The window reads all states when it opens, when it becomes the active
 window again (the network may have changed in the Wi-Fi settings) and
 after every change. A reload asked for while one runs is repeated once
-afterwards. While a change runs, its group ignores reloads, so the row
-stays insensitive until the command has ended (the password dialog makes
-the window inactive and active again).
+afterwards. While a change runs, its group is insensitive and ignores
+reloads until the command has ended (the password dialog makes the
+window inactive and active again).
 
 # Demo mode
 
@@ -63,13 +70,12 @@ screenshots comes from a real phone.
 1. A module without GTK: paths of the command and its files, parse
    functions, `State`, `load(host)`, the change through
    `host.run_as_root`. Extend `DemoHost` with the command's answers.
-2. A group module with `show(state)` and the `_busy` guard as in
-   `wifi_group.py`; where setting a widget emits its change signal, also
-   the `_showing` guard as in `sim_group.py`.
-3. Add both to `window.py` (`State`, `load`, the page) and the files to
+2. A group module: a `SettingGroup` subclass with the rows and
+   `update(state)`; handlers call `self.start(change, …, failure=…)`.
+3. Add both to `SETTINGS` and `State` in `window.py`, and the files to
    `meson.build`.
-4. An action in `data/de.nexumia.Fp6Settings.policy` for the command's
-   path.
+4. For a command run with pkexec: an action in
+   `data/de.nexumia.Fp6Settings.policy` for its path.
 5. Tests for the parse functions and the group; a section in
    [settings](settings.md); a changelog fragment.
 

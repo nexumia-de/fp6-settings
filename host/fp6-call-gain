@@ -1,0 +1,32 @@
+#!/bin/sh
+# fp6-call-gain — microphone gain of imsd, the VoLTE service.
+#
+#   fp6-call-gain        show the gain
+#   fp6-call-gain <n>    set it to 1..10 and restart imsd (root)
+#
+# imsd multiplies the microphone signal by GAIN from /etc/imsd.env
+# (default 10). Other lines of the file are kept. Restarting imsd makes
+# calls fail for a few seconds.
+ENV="${FP6_CALL_GAIN_ENV:-/etc/imsd.env}"
+
+case "${1:-}" in
+"")
+	gain=$(sed -n 's/^GAIN=//p' "$ENV" 2>/dev/null | tail -n 1)
+	echo "${gain:-10}"
+	;;
+[1-9] | 10)
+	[ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
+	tmp="$ENV.tmp"
+	{
+		[ -f "$ENV" ] && grep -v '^GAIN=' "$ENV"
+		echo "GAIN=$1"
+	} > "$tmp" || exit 1
+	chmod 644 "$tmp" && mv "$tmp" "$ENV" || exit 1
+	# Not in tests, which set the file's path.
+	[ -n "${FP6_CALL_GAIN_ENV:-}" ] || systemctl restart imsd
+	;;
+*)
+	echo "usage: fp6-call-gain [1-10]" >&2
+	exit 2
+	;;
+esac

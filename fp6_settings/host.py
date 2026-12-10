@@ -22,6 +22,12 @@ class Result(NamedTuple):
     def ok(self):
         return self.code == 0
 
+    @property
+    def dismissed(self):
+        """The user closed the password dialog: pkexec's own status, or
+        systemd's answer when polkit refused a unit change."""
+        return self.code == DISMISSED or (self.code != 0 and "Access denied" in self.err)
+
 
 class Host:
     def run(self, argv, timeout=20):
@@ -49,6 +55,13 @@ class Host:
         try:
             with open(path, encoding="utf-8") as f:
                 return f.read()
+        except OSError:
+            return None
+
+    def mtime(self, path):
+        """Seconds since the epoch of the file's last change, or None."""
+        try:
+            return os.stat(path).st_mtime
         except OSError:
             return None
 

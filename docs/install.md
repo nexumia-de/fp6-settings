@@ -41,6 +41,16 @@ sudo install -m 644 data/de.nexumia.Fp6Settings.policy /usr/share/polkit-1/actio
 A system-wide install (`--prefix=/usr`) does the same with
 `-Dpolkit=true`.
 
+# Helper command
+
+The microphone gain needs the helper of this repository, once, as root:
+
+```sh
+sudo install -m 755 host/fp6-call-gain /usr/local/sbin/fp6-call-gain
+```
+
+Without it the row "Microphone Gain" is insensitive.
+
 # Not set up yet
 
 - A package (apk in `nexumia-de/aports`) that installs the app and the

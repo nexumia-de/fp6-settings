@@ -11,10 +11,14 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
 - **Accent**: steel blue `#4a6fa5` with white text (contrast 5.1:1),
   set in `fp6_settings/style.css` and used in the icon. Chosen as a
   neutral "system" colour; no other nexumia app uses it.
-- **Layout**: one `AdwPreferencesPage` with one group per setting; the
-  group description says what the setting does or what a change costs.
-  No navigation: a setting that needs more than a few rows gets a
-  pushed page on an `AdwNavigationView` then.
+- **Layout**: one scrolling `AdwPreferencesPage` with one group per
+  area (Trusted Wi-Fi, SIM, Calls, Backup, Android, Apps); a group or
+  row description says what the setting does or what a change costs.
+  No navigation yet: with more groups the page becomes a list of areas
+  that push a page each on an `AdwNavigationView`.
+- **Rows**: a switch for on/off, a choice for values, an activatable
+  row with a leading icon for an action ("Repair VoLTE"); an action
+  answers with a toast, because nothing else on the page changes.
 - **Changes** act at once (after the password) and are undone by
   switching back; no confirmation dialogs.
 - **Unavailable** settings stay visible and insensitive with the reason

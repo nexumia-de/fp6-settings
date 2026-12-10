@@ -4,17 +4,18 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
   <name>FP6 Settings</name>
-  <summary>Trusted Wi-Fi networks and the active SIM</summary>
+  <summary>Device settings that otherwise need a terminal</summary>
   <description>
     <p>
       FP6 Settings puts settings of a Fairphone 6 under Phosh on one page
-      that otherwise need a terminal: which Wi-Fi networks are trusted by
-      the firewall, and which of the two SIMs the modem uses.
+      that otherwise need a terminal: the Wi-Fi networks the firewall
+      trusts, the active SIM, repairing calls over 4G, the microphone gain
+      of calls, the backup, the Android container and app updates.
     </p>
     <p>
-      The app is a front end for the commands fp6-trusted-wlan and fp6-sim
-      and needs them on the phone. Changes ask for the administrator
-      password.
+      The app is a front end for commands and services of the phone's own
+      setup and shows a setting as not available without them. Changes of
+      the system ask for the administrator password.
     </p>
   </description>
   <developer id="de.nexumia">

@@ -4,7 +4,8 @@
 # FP6 Settings
 
 Settings app for one device, a Fairphone 6 under Phosh: a front end for
-the phone's own admin commands (`fp6-trusted-wlan`, `fp6-sim`).
+the phone's own admin commands and services (`fp6-trusted-wlan`,
+`fp6-sim`, systemd units; [settings](docs/settings.md)).
 
 - App id `de.nexumia.Fp6Settings`, visible name **FP6 Settings**
   (working name, not yet chosen by the owner), package `fp6_settings`.

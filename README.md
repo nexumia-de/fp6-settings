@@ -8,11 +8,19 @@ otherwise need a terminal, on one page:
   the connected network or stop trusting one.
 - **SIM**: which of the two SIMs (eSIM or physical) the modem uses, and
   the mobile network it is on.
+- **Calls**: restart the VoLTE service when calls over 4G stopped
+  working, send call audio to the earpiece, set the microphone gain.
+- **Backup**: when the last backup succeeded, how the last run went,
+  and start one now.
+- **Android**: run the Waydroid container now and at boot.
+- **Apps**: the daily update of the nexumia apps, and a restart of the
+  document portal when Flatpak apps do not start.
 
-The app is a front end for two commands of the phone's own setup,
-`/usr/local/sbin/fp6-trusted-wlan` and `/usr/local/bin/fp6-sim`; a
-setting whose command is missing is shown as not available. Changes run
-the command with `pkexec`, which asks for the administrator password.
+The app is a front end for commands and services of the phone's own
+setup (`fp6-trusted-wlan`, `fp6-sim`, imsd, `fp6-backup.service`,
+Waydroid, …); a setting whose command or service is missing is shown as
+not available. Changes of the system ask for the administrator
+password through polkit.
 How it works: [docs/architecture.md](docs/architecture.md).
 
 Built with [phosh-toolkit](https://github.com/nexumia-de/phosh-toolkit)

@@ -1,4 +1,4 @@
-"""The main window: one page with a group per setting. The state is read
+"""The main window: one scrolling page with a group per setting. The state is read
 in a worker (the commands take a moment) when the window opens, when it
 becomes the active window again and after every change."""
 
@@ -7,19 +7,38 @@ from dataclasses import dataclass
 from gi.repository import Adw, Gio, Gtk
 from phosh_toolkit import tasks
 
-from fp6_settings import NAME, sim, wifi
+from fp6_settings import NAME, android, apps, backup, calls, sim, wifi
+from fp6_settings.android_group import AndroidGroup
+from fp6_settings.apps_group import AppsGroup
+from fp6_settings.backup_group import BackupGroup
+from fp6_settings.calls_group import CallsGroup
 from fp6_settings.sim_group import SimGroup
 from fp6_settings.wifi_group import WifiGroup
+
+# Attribute of the window and of State, the setting's module and its
+# group, in the order of the page.
+SETTINGS = (
+    ("wifi", wifi, WifiGroup),
+    ("sim", sim, SimGroup),
+    ("calls", calls, CallsGroup),
+    ("backup", backup, BackupGroup),
+    ("android", android, AndroidGroup),
+    ("apps", apps, AppsGroup),
+)
 
 
 @dataclass
 class State:
     wifi: wifi.State
     sim: sim.State
+    calls: calls.State
+    backup: backup.State
+    android: android.State
+    apps: apps.State
 
 
 def load(host):
-    return State(wifi.load(host), sim.load(host))
+    return State(**{name: module.load(host) for name, module, _ in SETTINGS})
 
 
 class Window(Adw.ApplicationWindow):
@@ -46,11 +65,11 @@ class Window(Adw.ApplicationWindow):
         )
 
         self._toasts = Adw.ToastOverlay()
-        self.wifi = WifiGroup(host, self.toast, self.reload)
-        self.sim = SimGroup(host, self.toast, self.reload)
         page = Adw.PreferencesPage()
-        page.add(self.wifi)
-        page.add(self.sim)
+        for name, _, group_class in SETTINGS:
+            group = group_class(host, self.toast, self.reload)
+            setattr(self, name, group)
+            page.add(group)
         self._toasts.set_child(page)
 
         view = Adw.ToolbarView(content=self._toasts)
@@ -75,8 +94,8 @@ class Window(Adw.ApplicationWindow):
     def _on_loaded(self, state, error):
         self._loading = False
         if error is None:
-            self.wifi.show(state.wifi)
-            self.sim.show(state.sim)
+            for name, _, _ in SETTINGS:
+                getattr(self, name).show(getattr(state, name))
         else:
             self.toast("Could not read the settings")
         self.loaded += 1
