@@ -7,6 +7,7 @@ every registered app to the new server and sends it a new endpoint
 (docs/settings.md#push). Tokens and endpoints are never read. No GTK."""
 
 import json
+import time
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
@@ -166,7 +167,15 @@ def set_server(host, state, text):
     # setPushProvider sends no reply.
     argv = ["busctl", "--user", "--expect-reply=no", "call", BUS, PATH, INTERFACE]
     config = ["2", "Url", "s", url, "AuthMethod", "s", "None"]
-    return host.run([*argv, "setPushProvider", "sa{sv}", NTFY, *config], timeout=10)
+    result = host.run([*argv, "setPushProvider", "sa{sv}", NTFY, *config], timeout=10)
+    # No reply: wait a moment for the stored URL, so the reload after
+    # the change shows the new server.
+    for _ in range(10 if result.ok else 0):
+        config = _busctl(host, "pushProviderConfiguration", "s", NTFY)
+        if not isinstance(config, dict) or _value(config.get("Url")) == url:
+            break
+        time.sleep(0.3)
+    return result
 
 
 def restart(host):

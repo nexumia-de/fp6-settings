@@ -2,6 +2,7 @@
 system only through a Host, so tests and screenshots can put a recorded
 phone in its place (fp6_settings/demo.py). No GTK."""
 
+import http.client
 import os
 import subprocess
 import urllib.error
@@ -82,7 +83,7 @@ class Host:
                 return Result(0, answer.read(65536).decode("utf-8", "replace"), "")
         except urllib.error.HTTPError as error:
             return Result(HTTP_ERROR, "", str(error))
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, http.client.HTTPException) as error:
             return Result(1, "", str(error))
 
     def app_name(self, app_id):
