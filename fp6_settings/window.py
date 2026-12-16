@@ -7,11 +7,12 @@ from dataclasses import dataclass
 from gi.repository import Adw, Gio, Gtk
 from phosh_toolkit import tasks
 
-from fp6_settings import NAME, android, apps, backup, calls, sim, wifi
+from fp6_settings import NAME, android, apps, backup, calls, push, sim, wifi
 from fp6_settings.android_group import AndroidGroup
 from fp6_settings.apps_group import AppsGroup
 from fp6_settings.backup_group import BackupGroup
 from fp6_settings.calls_group import CallsGroup
+from fp6_settings.push_group import PushGroup
 from fp6_settings.sim_group import SimGroup
 from fp6_settings.wifi_group import WifiGroup
 
@@ -21,6 +22,7 @@ SETTINGS = (
     ("wifi", wifi, WifiGroup),
     ("sim", sim, SimGroup),
     ("calls", calls, CallsGroup),
+    ("push", push, PushGroup),
     ("backup", backup, BackupGroup),
     ("android", android, AndroidGroup),
     ("apps", apps, AppsGroup),
@@ -32,6 +34,7 @@ class State:
     wifi: wifi.State
     sim: sim.State
     calls: calls.State
+    push: push.State
     backup: backup.State
     android: android.State
     apps: apps.State

@@ -37,7 +37,8 @@ class SettingGroup(Adw.PreferencesGroup):
     def start(self, change, *args, failure, success=None):
         """Run change(host, *args) unless update() caused the signal.
         Afterwards: `failure` as a toast unless the password dialog was
-        dismissed, `success` as a toast if given, and a reload, also
+        dismissed (a function of the result and the exception gives a
+        text for each failure), `success` as a toast if given, and a reload, also
         after a failure, so the rows show the real state again."""
         if self.showing or self.busy:
             return
@@ -48,7 +49,7 @@ class SettingGroup(Adw.PreferencesGroup):
             self.busy = False
             self.set_sensitive(True)
             if error is not None or not (result.ok or result.dismissed):
-                self._toast(failure)
+                self._toast(failure(result, error) if callable(failure) else failure)
             elif result.ok and success:
                 self._toast(success)
             self._changed()

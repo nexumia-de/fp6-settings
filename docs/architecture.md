@@ -19,11 +19,12 @@ app through an internal interface.
 
 | File | Job |
 |---|---|
-| `host.py` | `Host`: run a command as the user (`run`), as root through `pkexec` (`run_as_root`), read a file, test for a program. Output is parsed in the `C` locale. Never raises for a failing command; returns `Result(code, out, err)`. |
+| `host.py` | `Host`: run a command as the user (`run`), as root through `pkexec` (`run_as_root`), read a file, test for a program, an HTTP GET (`http_get`), the name of an app from its desktop file (`app_name`). Output is parsed in the `C` locale. Never raises for a failing command; returns `Result(code, out, err)`. |
 | `demo.py` | `DemoHost`: the same interface with invented data, changes kept in memory. |
 | `wifi.py`, `sim.py` | One setting each, no GTK: parse functions, `load(host)` returning a `State`, and the change (`set_trusted`, `switch`). |
 | `units.py` | systemd units, system and user: `query` (loaded, active, activating, failed, enabled) and `change` with `systemctl`. |
 | `calls.py`, `backup.py`, `android.py`, `apps.py` | Settings that are units and files, same shape as `wifi.py`. |
+| `push.py`, `push_config.py` | The push distributor: state, server and apps from its D-Bus management interface (`busctl`), or from its config files when it does not run; the server change. |
 | `group.py` | `SettingGroup`: `show(state)` calls the subclass's `update`, `start(change, …)` runs a change in a worker (`phosh_toolkit.tasks`), toasts and asks for a reload; row helpers. |
 | `*_group.py` | The `AdwPreferencesGroup` of a setting: rows and `update(state)`. |
 | `window.py` | One scrolling page with the groups listed in `SETTINGS`; loads all states in a worker. |

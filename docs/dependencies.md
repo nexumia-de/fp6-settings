@@ -14,7 +14,8 @@ Nothing is bundled except the toolkit's Python package.
 
 From the system: Python ≥ 3.12, PyGObject, GTK 4, libadwaita ≥ 1.5,
 libsoup 3 and libsecret (used by the toolkit's Report a Problem),
-polkit's `pkexec`, NetworkManager's `nmcli`, ModemManager's `mmcli`.
+polkit's `pkexec`, NetworkManager's `nmcli`, ModemManager's `mmcli`, systemd's `busctl`;
+optional: KUnifiedPush (`kunifiedpush`) for the Push group.
 
 Moving to a new toolkit tag: `git -C toolkit fetch --tags`,
 `git -C toolkit checkout v<version>`, update the table, run the tests.
