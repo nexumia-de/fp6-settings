@@ -12,11 +12,11 @@ rules, design, feedback) is in phosh-toolkit's `docs/`.
 # Concepts
 
 * [Architecture](architecture.md) - Front end over the phone's commands: host layer, pkexec, demo mode, reload, and how to add a setting.
-* [Settings](settings.md) - What each setting shows (Trusted Wi-Fi, SIM, Calls, Backup, Android, Apps), which command, unit and files it uses and what was checked.
+* [Settings](settings.md) - What each setting shows (Trusted Wi-Fi, SIM, Calls, Push, Backup, Android, Apps), which command, unit and files it uses and what was checked.
 * [Install](install.md) - Install for one user or system-wide, the polkit actions, and what is not set up yet (packaging, release workflow).
 * [Design](design.md) - Accent colour and the page layout.
 * [Dependencies](dependencies.md) - What the app needs at run time and the pinned toolkit tag.
 
 # Decision records
 
-* [Decisions](decisions/index.md) - Why the app is installed natively instead of as a Flatpak.
+* [Decisions](decisions/index.md) - Why the app is installed natively instead of as a Flatpak, and why the push server is changed only through the distributor's management interface.

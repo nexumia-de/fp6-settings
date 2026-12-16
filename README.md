@@ -10,6 +10,8 @@ otherwise need a terminal, on one page:
   the mobile network it is on.
 - **Calls**: restart the VoLTE service when calls over 4G stopped
   working, send call audio to the earpiece, set the microphone gain.
+- **Push**: the push service apps get notifications through
+  (KUnifiedPush), its server and the apps using it; change the server.
 - **Backup**: when the last backup succeeded, how the last run went,
   and start one now.
 - **Android**: run the Waydroid container now and at boot.
@@ -17,9 +19,9 @@ otherwise need a terminal, on one page:
   document portal when Flatpak apps do not start.
 
 The app is a front end for commands and services of the phone's own
-setup (`fp6-trusted-wlan`, `fp6-sim`, imsd, `fp6-backup.service`,
-Waydroid, …); a setting whose command or service is missing is shown as
-not available. Changes of the system ask for the administrator
+setup (`fp6-trusted-wlan`, `fp6-sim`, imsd, KUnifiedPush,
+`fp6-backup.service`, Waydroid, …); a setting whose command or service
+is missing is shown as not available. Changes of the system ask for the administrator
 password through polkit.
 How it works: [docs/architecture.md](docs/architecture.md).
 

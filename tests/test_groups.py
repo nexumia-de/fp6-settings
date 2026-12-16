@@ -156,6 +156,7 @@ def test_window_loads_and_reloads_after_a_change():
     assert window.backup.status.get_subtitle() == "Runs daily"
     assert not window.android.running.get_active()
     assert window.apps.updates.get_active()
+    assert window.push.service.get_subtitle() == "Connected"
     assert host.unit_calls == [] and host.root_calls == []
     window.wifi.add_row.activate()
     run_until(lambda: window.loaded >= 2)

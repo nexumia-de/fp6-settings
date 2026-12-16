@@ -2,7 +2,7 @@
 type: Reference
 title: Settings
 description: What each setting of FP6 Settings shows, which command and files it uses, and what was checked on the phone.
-tags: [wifi, firewall, sim, modem]
+tags: [wifi, firewall, sim, modem, push, unifiedpush]
 generated: { by: claude-code/2.1.332, at: 2026-12-10T20:01:00Z }
 ---
 
@@ -102,6 +102,61 @@ start.
 Flatpak apps do not start when the document portal's mount is gone; a
 restart of the portal brings it back.
 
+# Push
+
+Apps get push notifications through one UnifiedPush distributor,
+KUnifiedPush (Alpine package `kunifiedpush`, user unit
+`kunifiedpush-distributor.service`, bus name
+`org.unifiedpush.Distributor.kde`). Apps only register with it; the push
+server is chosen once, in the distributor. Its own UI is the Plasma
+settings module `kcm_push_notifications` (`kcmshell6
+kcm_push_notifications`), which is not in Phosh's app grid.
+
+| Row | Change | State |
+|---|---|---|
+| Push Service | | management interface: `status` and `errorMessage`; without an answer "Not running"; without unit and answer "Not available" |
+| Server | dialog → `setPushProvider("Ntfy", {Url, AuthMethod: None})` | `pushProviderId`, `pushProviderConfiguration(<id>)["Url"]` |
+| Apps Using Push | | `registeredClients`: name from the app's desktop file (else the service name), the description as subtitle |
+| Restart Push Service | `systemctl --user restart kunifiedpush-distributor.service` | unit loaded |
+
+The management interface is `org.kde.kunifiedpush.Management` on
+`/Management`, called with `busctl --user --json=short call`. Statuses
+(`KUnifiedPush::DistributorStatus`): 0 unknown, 1 idle (no app
+registered), 2 connected, 3 no network, 4 authentication error, 5 no
+setup. `registeredClients` returns (token, service name, description);
+the token is dropped at once, endpoints are never read. The description
+is the app's own text, e.g. the account it registered for; it is shown
+in the UI only, never logged.
+
+**Changing the server** ([decision](decisions/push-server-via-management.md)):
+the address is normalised (`https://` added, trailing `/` removed) and
+checked: `GET <url>/v1/health` must answer `{"healthy": true}`.
+Presets: `https://unifiedpush.kde.org` (KUnifiedPush's default) and
+`https://ntfy.sh` (rate-limited, the KCM warns about large Matrix
+servers); any other ntfy server can be typed in. Then
+`setPushProvider` (no reply), the call the KCM makes. The distributor
+stores the values in `~/.config/KDE/kunifiedpush-distributor.conf`,
+unregisters every app from the old server, disconnects, switches,
+reconnects and registers every app again; each app receives
+`NewEndpoint` with an address on the new server. Nuntius then updates
+its Matrix pusher. `AuthMethod=None` keeps a login of the old server
+from going to the new one; ntfy servers that need a login are not
+offered (set them in the KCM or the file). The same address in another
+spelling sends nothing (a change would re-register every app). Gotify,
+NextPush and Autopush need tokens or a Nextcloud login: shown, not
+offered.
+
+**Without the running distributor** the rows come from the files
+(`~/.config/KDE/kunifiedpush-distributor.conf` key by key over
+`/etc/xdg/KDE/kunifiedpush-distributor.conf`, QSettings INI: provider
+`[PushProvider] Type`, `[<provider>] Url`, apps from `[Clients] Tokens`
+and a `[<token>]` section each with `ServiceName` and `Description`).
+The server cannot be changed then: written into the file, the apps
+would keep endpoints on the old server.
+
+The restart is there because the distributor does not reconnect after a
+network change ([KDE 528275](https://bugs.kde.org/show_bug.cgi?id=528275)).
+
 # Units and the password
 
 State of every unit: `systemctl [--user] show <unit> -p LoadState -p
@@ -128,3 +183,16 @@ these are **not verified** there: that plain `systemctl` from the app
 brings up the password dialog, the "Access denied" text after
 dismissing it, and `fp6-call-gain` with the real imsd (tested against a
 temporary file only).
+
+Push (2026-12-16): read on the phone as the user, through the real
+management interface: status, server and the one registered app with
+its name from its desktop file; no change made to the owner's
+distributor. The change was tested against a second distributor on a
+private D-Bus daemon with a temporary config directory (not
+`dbus-run-session`) and a fake app registered through
+`org.unifiedpush.Distributor1.Register`: after `set_server` the
+distributor wrote the new `Url` and `AuthMethod=None`, stayed connected,
+and the app received `NewEndpoint` first with an empty address, then
+with one on the new server. An address that answers HTTP 404 or no ntfy
+health is refused. Not checked: the change with Nuntius on the owner's
+distributor.

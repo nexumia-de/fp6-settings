@@ -5,8 +5,8 @@ No GTK."""
 
 import json
 
-from fp6_settings import android, apps, backup, calls, sim, wifi
-from fp6_settings.host import NOT_FOUND, Result
+from fp6_settings import android, apps, backup, calls, push, sim, wifi
+from fp6_settings.host import HTTP_ERROR, NOT_FOUND, Result
 
 HOME = "11111111-1111-4111-8111-111111111111"
 OFFICE = "22222222-2222-4222-8222-222222222222"
@@ -32,7 +32,21 @@ class DemoHost:
             (android.CONTAINER, False): ["inactive", "disabled"],
             (apps.UPDATES, True): ["active", "enabled"],
             (apps.PORTAL, True): ["active", "static"],
+            (push.SERVICE, True): ["active", "enabled"],
         }
+        # The push distributor: status, provider, its URL, and the
+        # registered apps as (token, service name, description).
+        self.push_status = push.CONNECTED
+        self.push_provider = push.NTFY
+        self.push_url = "https://unifiedpush.kde.org/"
+        self.push_clients = [
+            ["demo-token-1", "org.example.Chat", "Matrix: @alex:example.org"],
+            ["demo-token-2", "org.example.Mail", ""],
+        ]
+        self.app_names = {"org.example.Chat": "Chat"}
+        # ntfy servers that answer /v1/health.
+        self.ntfy_servers = {url for url, _, _ in push.PRESETS} | {"https://push.example.org"}
+        self.push_calls = []
         # 2026-12-01 03:52 UTC.
         self.last_backup = 1796097120.0
         # Exit status and error text of the next change of a system unit.
@@ -88,7 +102,42 @@ class DemoHost:
                 unit[0] = "active" if verb == "enable" else "inactive"
         return Result(0, "", "")
 
+    def app_name(self, app_id):
+        return self.app_names.get(app_id)
+
+    def http_get(self, url, timeout=10):
+        if url.endswith("/v1/health") and url[: -len("/v1/health")] in self.ntfy_servers:
+            return Result(0, '{"healthy":true}', "")
+        if url.startswith("https://www.example.org"):
+            return Result(0, "<html></html>", "")
+        if url.startswith("https://example.org"):
+            return Result(HTTP_ERROR, "", "HTTP Error 404: Not Found")
+        return Result(1, "", "connection refused")
+
+    def _busctl(self, argv):
+        """The distributor's management interface, as busctl answers it."""
+        unit = self.units.get((push.SERVICE, True))
+        if unit is None or unit[0] != "active":
+            return Result(1, "", "Call failed: The name is not activatable\n")
+        method = argv[argv.index(push.INTERFACE) + 1]
+        if method == "setPushProvider":
+            self.push_calls.append(argv[argv.index(method) :])
+            self.push_provider = argv[argv.index(method) + 2]
+            self.push_url = argv[argv.index("Url") + 2]
+            return Result(0, "", "")
+        answers = {
+            "status": ("i", self.push_status),
+            "errorMessage": ("s", ""),
+            "pushProviderId": ("s", self.push_provider),
+            "pushProviderConfiguration": ("a{sv}", {"Url": {"type": "s", "data": self.push_url}}),
+            "registeredClients": ("a(sss)", self.push_clients),
+        }
+        kind, data = answers[method]
+        return Result(0, json.dumps({"type": kind, "data": [data]}), "")
+
     def run(self, argv, timeout=20):
+        if argv[0] == "busctl":
+            return self._busctl(argv)
         if argv[0] == "nmcli" and "device" in argv:
             line = f"wlan0:wifi:{self.active}\n" if self.active else "wlan0:wifi:\n"
             return Result(0, line + "lo:loopback:\n", "")
