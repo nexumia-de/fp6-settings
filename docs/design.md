@@ -3,7 +3,7 @@ type: Reference
 title: Design
 description: Accent colour and page layout of FP6 Settings.
 tags: [design, accent]
-generated: { by: claude-code/2.1.332, at: 2026-12-17T19:10:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-17T19:30:00Z }
 ---
 
 Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
@@ -12,12 +12,28 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   set in `fp6_settings/style.css` and used in the icon. Chosen as a
   neutral "system" colour; no other nexumia app uses it.
 - **Layout**: one scrolling `AdwPreferencesPage` with one group per
-  area (Trusted Wi-Fi, SIM, Calls, Backup, Android, Apps); a group or
-  row description says what the setting does or what a change costs.
+  area (Trusted Wi-Fi, SIM, Calls, Push, Backup, Android, Apps) and a
+  Troubleshooting group at the end; a group or row description says
+  what the setting does or what a change costs. One kind of row per
+  boxed list (P2): an area's settings in its titled group, its
+  read-only values (Mobile Network, Apps Using Push) or its one action
+  (Back Up Now) in an untitled group right below (`SettingGroup.values()`).
+  Within a group the rows people change come first (P10).
+- **Troubleshooting**: the repair actions (Repair VoLTE, Restart Push
+  Service, Repair App Start) sit together in the last group, each with
+  its "Helps when … stopped working" subtitle, so a healthy page starts
+  with settings (P5). A group hands them over in `repairs`.
+- **Problems** show in one `AdwBanner` under the header bar, never as a
+  row value (P4): the first `problem` of the groups in page order, with
+  at most one button ("The push service is not running" / Restart,
+  "The push server refused the login" / Change Server, "The last
+  backup failed" / Back Up Now, "The daily backup is switched off").
+  Service states that are fine (push connected, backup runs daily) are
+  not shown (P5); Backup Status shows only while a backup runs.
   No navigation yet: with more groups the page becomes a list of areas
   that push a page each on an `AdwNavigationView`.
 - **Rows**: a switch for on/off, a choice for values, an activatable
-  row with a leading icon for an action ("Repair VoLTE"); an action
+  row with a leading icon for an action ("Back Up Now"); an action
   answers with a toast, because nothing else on the page changes. A
   row that opens a dialog ends in a pencil (`document-edit-symbolic`),
   not an arrow, which promises a page (Push Server). A choice gets a

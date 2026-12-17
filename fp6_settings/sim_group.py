@@ -33,7 +33,8 @@ class SimGroup(SettingGroup):
         self.network = Adw.ActionRow(title="Mobile Network", use_markup=False)
         # The value is the content, the title its label.
         self.network.add_css_class("property")
-        self.add(self.network)
+        self.network_group = self.values()
+        self.network_group.add(self.network)
 
     def update(self, state):
         self.active.set_selected(_SLOTS.index(state.slot))
@@ -42,4 +43,4 @@ class SimGroup(SettingGroup):
             "" if state.available else "Switching the SIM is not available on this system"
         )
         self.network.set_subtitle(state.network or "No information")
-        self.network.set_visible(state.available)
+        self.network_group.set_visible(state.available)

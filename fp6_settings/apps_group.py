@@ -1,5 +1,5 @@
-"""The "Apps" group: the daily update of the nexumia apps, and a row
-that restarts the document portal."""
+"""The "Apps" group: the daily update of the nexumia apps; the row that
+restarts the document portal goes to the page's Troubleshooting group."""
 
 from fp6_settings import apps
 from fp6_settings.group import SettingGroup, button_row, switch_row
@@ -26,7 +26,7 @@ class AppsGroup(SettingGroup):
                 success="App start repaired",
             ),
         )
-        self.add(self.portal)
+        self.repairs.append(self.portal)
 
     def update(self, state):
         self.updates.set_active(state.updates.active)
