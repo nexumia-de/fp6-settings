@@ -2,7 +2,7 @@ import pytest
 from phosh_toolkit.testing import run_until
 
 from fp6_settings import sim, wifi
-from fp6_settings.demo import HOME, OFFICE, DemoHost
+from fp6_settings.demo import CAFE, HOME, LIBRARY, OFFICE, DemoHost
 from fp6_settings.host import DISMISSED
 from fp6_settings.sim_group import SimGroup
 from fp6_settings.wifi_group import WifiGroup
@@ -41,8 +41,23 @@ def titles(group):
     return [row.get_title() for row in group.rows]
 
 
+def connected_only_host():
+    """A tool that takes no UUID after add: the add row trusts the
+    connected network."""
+    host = DemoHost()
+    host.adds_uuid = False
+    return host
+
+
+def trust(h, uuid=HOME):
+    """Tap the add row and, if it opens the dialog, the row of `uuid`."""
+    h.group.add_row.activate()
+    if h.group.dialog is not None:
+        h.group.dialog.rows[uuid].activate()
+
+
 def test_wifi_lists_trusted_networks_and_offers_the_connected_one():
-    h = Harness(WifiGroup, wifi, DemoHost())
+    h = Harness(WifiGroup, wifi, connected_only_host())
     assert titles(h.group) == ["Office"]
     assert h.group.add_row.get_visible() and h.group.add_row.get_sensitive()
     assert h.group.add_row.get_subtitle() == "Home"
@@ -50,7 +65,7 @@ def test_wifi_lists_trusted_networks_and_offers_the_connected_one():
 
 
 def test_wifi_add_trusts_the_connected_network():
-    h = Harness(WifiGroup, wifi, DemoHost())
+    h = Harness(WifiGroup, wifi, connected_only_host())
     h.group.add_row.activate()
     assert not h.group.get_sensitive()
     h.wait()
@@ -121,7 +136,7 @@ def test_wifi_first_tool_version_offers_remove_for_the_connected_network_only():
 def test_wifi_dismissed_password_changes_nothing_without_a_message():
     h = Harness(WifiGroup, wifi, DemoHost())
     h.host.root_code = DISMISSED
-    h.group.add_row.activate()
+    trust(h)
     h.wait()
     assert titles(h.group) == ["Office"] and h.toasts == []
     assert h.group.get_sensitive() and len(h.host.root_calls) == 1
@@ -130,7 +145,7 @@ def test_wifi_dismissed_password_changes_nothing_without_a_message():
 def test_wifi_failure_shows_a_message():
     h = Harness(WifiGroup, wifi, DemoHost())
     h.host.root_code = 1
-    h.group.add_row.activate()
+    trust(h)
     h.wait()
     assert titles(h.group) == ["Office"]
     assert h.toasts == ["Could not change the trusted networks"]
@@ -138,7 +153,7 @@ def test_wifi_failure_shows_a_message():
 
 def test_wifi_keeps_the_list_while_a_change_runs():
     h = Harness(WifiGroup, wifi, DemoHost())
-    h.group.add_row.activate()
+    trust(h)
     # The window reloads (it became active again) before the command ended.
     h.group.show(wifi.State(available=True))
     assert titles(h.group) == ["Office"] and not h.group.get_sensitive()
@@ -146,7 +161,7 @@ def test_wifi_keeps_the_list_while_a_change_runs():
 
 
 def test_wifi_without_connection_or_tool_cannot_add():
-    host = DemoHost()
+    host = connected_only_host()
     host.active = None
     h = Harness(WifiGroup, wifi, host)
     assert titles(h.group) == ["Office"]
@@ -157,6 +172,45 @@ def test_wifi_without_connection_or_tool_cannot_add():
     assert titles(h.group) == ["Not Available"]
     assert not h.group.add_row.get_visible()
     assert h.group.rows[0].get_subtitle() == "Trusted networks cannot be managed on this system"
+
+
+def test_wifi_trust_network_lists_saved_untrusted_networks():
+    h = Harness(WifiGroup, wifi, DemoHost())
+    assert h.group.add_row.get_title() == "Trust Network…"
+    assert h.group.add_row.get_visible() and h.group.add_row.get_sensitive()
+    h.group.add_row.activate()
+    dialog = h.group.dialog
+    # Connected first, then by name; trusted and non-Wi-Fi ones left out.
+    assert list(dialog.rows) == [HOME, CAFE, LIBRARY]
+    assert dialog.rows[HOME].get_subtitle() == "Connected"
+    assert dialog.rows[CAFE].get_subtitle() == ""
+    assert h.host.root_calls == []
+
+
+def test_wifi_trust_network_trusts_a_saved_network_that_is_not_connected():
+    h = Harness(WifiGroup, wifi, DemoHost())
+    trust(h, LIBRARY)
+    h.wait()
+    assert h.host.root_calls == [[wifi.TOOL, "add", LIBRARY]]
+    assert titles(h.group) == ["Office", "Library"]
+    assert h.group.rows[1].get_subtitle() == ""
+    assert h.toasts == []
+
+
+def test_wifi_trust_network_without_wifi_connection():
+    host = DemoHost()
+    host.active = None
+    h = Harness(WifiGroup, wifi, host)
+    assert h.group.add_row.get_sensitive()
+    h.group.add_row.activate()
+    assert list(h.group.dialog.rows) == [CAFE, HOME, LIBRARY]
+
+
+def test_wifi_trust_network_hidden_when_every_saved_network_is_trusted():
+    host = DemoHost()
+    host.trusted = [HOME, OFFICE, CAFE, LIBRARY]
+    h = Harness(WifiGroup, wifi, host)
+    assert not h.group.add_row.get_visible()
 
 
 def test_sim_shows_and_switches_the_slot():
@@ -202,6 +256,7 @@ def test_window_loads_and_reloads_after_a_change():
     assert window.push.service.get_subtitle() == "Connected"
     assert host.unit_calls == [] and host.root_calls == []
     window.wifi.add_row.activate()
+    window.wifi.dialog.rows[HOME].activate()
     run_until(lambda: window.loaded >= 2)
     assert titles(window.wifi) == ["Office", "Home"] and window.wifi.get_sensitive()
     window.destroy()

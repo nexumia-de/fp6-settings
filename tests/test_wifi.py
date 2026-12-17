@@ -1,5 +1,5 @@
 from fp6_settings import wifi
-from fp6_settings.demo import CAFE, HOME, OFFICE, DemoHost
+from fp6_settings.demo import CAFE, HOME, LIBRARY, OFFICE, DemoHost
 
 
 def test_parse_list_skips_blank_lines():
@@ -14,9 +14,12 @@ def test_parse_active_takes_the_connected_wifi_device():
     assert wifi.parse_active("") is None
 
 
-def test_parse_names_unescapes_colons_and_backslashes():
-    text = "u1:Home\nu2:Caf\\: A\\\\B\nbroken line\n"
-    assert wifi.parse_names(text) == {"u1": "Home", "u2": "Caf: A\\B"}
+def test_parse_connections_unescapes_colons_and_backslashes():
+    text = "u1:802-11-wireless:Home\nu2:vpn:Caf\\: A\\\\B\nbroken line\n"
+    assert wifi.parse_connections(text) == [
+        ("u1", "802-11-wireless", "Home"),
+        ("u2", "vpn", "Caf: A\\B"),
+    ]
 
 
 def test_load_lists_trusted_networks_in_list_order():
@@ -84,3 +87,26 @@ def test_tool_that_removes_but_not_adds_by_uuid():
     assert state.takes_uuid and not state.adds_uuid
     assert state.addable(state.current)
     assert not state.addable(wifi.Network(OFFICE, "Office"))
+
+
+def test_load_lists_saved_wifi_networks_only():
+    state = wifi.load(DemoHost())
+    assert [n.name for n in state.saved] == ["Home", "Office", "Café: Guests", "Library"]
+
+
+def test_untrusted_puts_the_connected_network_first_then_by_name():
+    host = DemoHost()
+    host.active = LIBRARY
+    state = wifi.load(host)
+    assert [n.name for n in state.untrusted] == ["Library", "Café: Guests", "Home"]
+    wifi.add(host, state, wifi.Network(CAFE, "Café: Guests"))
+    assert host.root_calls == [[wifi.TOOL, "add", CAFE]]
+    assert CAFE in host.trusted
+
+
+def test_untrusted_without_add_by_uuid_is_the_connected_network_only():
+    host = DemoHost()
+    host.adds_uuid = False
+    assert wifi.load(host).untrusted == [wifi.Network(HOME, "Home")]
+    host.active = None
+    assert wifi.load(host).untrusted == []

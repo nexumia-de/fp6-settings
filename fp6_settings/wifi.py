@@ -13,6 +13,8 @@ _TAKES_UUID = "[uuid]"
 # In TOOL's usage text if it also takes a UUID after add, so it can trust
 # a network that is not connected.
 _ADDS_UUID = "add [uuid]"
+# NetworkManager's connection type of a Wi-Fi network.
+WIFI_TYPE = "802-11-wireless"
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,8 @@ class State:
     current: Network | None = None
     # In the order of the list.
     trusted: list[Network] = field(default_factory=list)
+    # Every saved Wi-Fi connection, in nmcli's order.
+    saved: list[Network] = field(default_factory=list)
 
     @property
     def current_trusted(self):
@@ -44,6 +48,13 @@ class State:
     def addable(self, network):
         """TOOL can trust `network` again right now."""
         return self.adds_uuid or network == self.current
+
+    @property
+    def untrusted(self):
+        """Saved networks TOOL can trust right now: the connected one
+        first, then the others by name if TOOL takes a UUID after add."""
+        candidates = [n for n in self.saved if n not in self.trusted and self.addable(n)]
+        return sorted(candidates, key=lambda n: (n != self.current, n.name.casefold()))
 
 
 def parse_list(text):
@@ -61,15 +72,17 @@ def parse_active(text):
     return None
 
 
-def parse_names(text):
-    """{uuid: name} from `nmcli -t -f UUID,NAME connection show`. nmcli
-    escapes ":" and "\\" in values with a backslash."""
-    names = {}
+def parse_connections(text):
+    """[(uuid, type, name)] from `nmcli -t -f UUID,TYPE,NAME connection
+    show`. nmcli escapes ":" and "\\" in values with a backslash; UUIDs
+    and types contain neither."""
+    connections = []
     for line in text.splitlines():
-        uuid, sep, name = line.partition(":")
-        if sep:
-            names[uuid] = name.replace("\\:", ":").replace("\\\\", "\\")
-    return names
+        fields = line.split(":", 2)
+        if len(fields) == 3:
+            uuid, kind, name = fields
+            connections.append((uuid, kind, name.replace("\\:", ":").replace("\\\\", "\\")))
+    return connections
 
 
 def load(host):
@@ -80,7 +93,10 @@ def load(host):
     active = parse_active(
         host.run(["nmcli", "-t", "-f", "DEVICE,TYPE,CON-UUID", "device", "status"]).out
     )
-    names = parse_names(host.run(["nmcli", "-t", "-f", "UUID,NAME", "connection", "show"]).out)
+    connections = parse_connections(
+        host.run(["nmcli", "-t", "-f", "UUID,TYPE,NAME", "connection", "show"]).out
+    )
+    names = {uuid: name for uuid, _, name in connections}
 
     def network(uuid):
         return Network(uuid, names.get(uuid, "Deleted Network"))
@@ -91,6 +107,7 @@ def load(host):
         adds_uuid=_ADDS_UUID in usage.out + usage.err,
         current=network(active) if active else None,
         trusted=[network(uuid) for uuid in parse_list(host.read(LIST))],
+        saved=[Network(uuid, name) for uuid, kind, name in connections if kind == WIFI_TYPE],
     )
 
 
@@ -100,8 +117,8 @@ def add_current(host):
 
 
 def add(host, state, network):
-    """Trust `network` again (Undo of remove); asks for the root
-    password. Without a UUID TOOL trusts the connected network, which
+    """Trust `network` (a saved one, or again as Undo of remove); asks
+    for the root password. Without a UUID TOOL trusts the connected network, which
     every version can; a UUID only goes to a version that takes one."""
     if state.adds_uuid:
         return host.run_as_root([TOOL, "add", network.uuid])

@@ -3,7 +3,7 @@ type: Reference
 title: Settings
 description: What each setting of FP6 Settings shows, which command and files it uses, and what was checked on the phone.
 tags: [wifi, firewall, sim, modem, push, unifiedpush]
-generated: { by: claude-code/2.1.332, at: 2026-12-17T19:10:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-17T19:45:00Z }
 ---
 
 # Trusted Wi-Fi
@@ -17,12 +17,20 @@ NetworkManager connections.
 |---|---|
 | Command | `/usr/local/sbin/fp6-trusted-wlan add [uuid]` (root): trust the connected network or, if the usage text lists `add [uuid]`, the one with that UUID; `remove [uuid]` (root): stop trusting the connected network or the one with that connection UUID |
 | State | `/etc/fp6-trusted-wlan.conf` (one connection UUID per line, world-readable) |
-| Names | `nmcli -t -f DEVICE,TYPE,CON-UUID device status`, `nmcli -t -f UUID,NAME connection show` |
+| Names | `nmcli -t -f DEVICE,TYPE,CON-UUID device status`, `nmcli -t -f UUID,TYPE,NAME connection show` (saved Wi-Fi networks have type `802-11-wireless`) |
 
 Shown: the trusted networks in the order of the list, the connected one
 marked "Connected", each with a button that stops trusting it; below
-them a row that trusts the connected network (hidden when it already is
-trusted, insensitive without a Wi-Fi connection). A UUID whose
+them a row that adds a network. When the usage text has `add [uuid]`
+it is **Trust Network…**: an `AdwAlertDialog` lists the saved Wi-Fi
+networks that are not trusted (the connected one first, marked
+"Connected", then by name; it scrolls when there are many), and tapping
+one closes the dialog and runs `fp6-trusted-wlan add <uuid>`, so
+"Office" can be trusted from home (issue #12). The row is hidden when
+every saved network is trusted. Otherwise it is **Trust Connected
+Network** with the network's name, which runs plain `add` (hidden when
+the connected network already is trusted, insensitive without a Wi-Fi
+connection). A UUID whose
 connection was deleted is shown as "Deleted Network". A change acts
 after the password, without confirmation. Removing a network answers
 with the toast "“Office” removed" and **Undo**, which trusts it again
