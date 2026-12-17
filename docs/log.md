@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-17
+* **Update**: [Settings](settings.md), [Design](design.md) (issues #7, #9, #10): subtitles, titles and toasts say the effect instead of service names ("Android Running", "Helps when installed apps do not start", "Calls repaired", …); a failed push server change no longer shows busctl's stderr as the toast but logs it; the three single-sentence group descriptions lose their period; Microphone Gain's subtitle is "What the other side hears", the rest moved into the Calls description; Server is "Push Server", a plain row with a pencil, since it opens a dialog. 66 tests, screenshots at 360×720 and 1000×700 in demo mode.
 * **Update**: [Settings](settings.md#push), all groups (issue #3): rows that are unavailable say the effect ("Instant notifications are not available on this system", "Backups are not available on this system", ...) instead of package, daemon or helper names, which would be a design-rule violation (P6). The Push Service row no longer appends the raw `errorMessage` to its status (P4); it goes to the log. Tests check the new texts; checks run, see the pull request.
 
 ## 2026-12-16

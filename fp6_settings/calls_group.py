@@ -9,15 +9,22 @@ from fp6_settings.group import SettingGroup, button_row, switch_row
 
 class CallsGroup(SettingGroup):
     def __init__(self, host, toast, changed):
-        super().__init__(host, toast, changed, title="Calls")
+        super().__init__(
+            host,
+            toast,
+            changed,
+            title="Calls",
+            description="Lower the microphone gain if a headset sounds overdriven; "
+            "changing it interrupts calls for a moment",
+        )
         self.repair = button_row(
             "Repair VoLTE",
             "",
             "view-refresh-symbolic",
             lambda: self.start(
                 calls.repair_volte,
-                failure="Could not restart the call service",
-                success="Call service restarted",
+                failure="Could not repair calls",
+                success="Calls repaired",
             ),
         )
         self.add(self.repair)
@@ -25,7 +32,7 @@ class CallsGroup(SettingGroup):
             "Earpiece for Calls",
             "",
             lambda on: self.start(
-                calls.set_earpiece, on, failure="Could not change the earpiece router"
+                calls.set_earpiece, on, failure="Could not change where call audio goes"
             ),
         )
         self.add(self.earpiece)
@@ -46,8 +53,7 @@ class CallsGroup(SettingGroup):
     def update(self, state):
         self.repair.set_sensitive(state.imsd.loaded)
         self.repair.set_subtitle(
-            "Restarts the call service when calls over 4G stopped working; "
-            "calls fail for a few seconds"
+            "Helps when calls over 4G stopped working; calls fail for a few seconds"
             if state.imsd.loaded
             else "Repairing calls is not available on this system"
         )
@@ -61,8 +67,7 @@ class CallsGroup(SettingGroup):
         self.gain.set_selected(calls.GAINS.index(state.gain))
         self.gain.set_sensitive(state.gain_available)
         self.gain.set_subtitle(
-            "What the other side hears; lower it if a headset sounds overdriven. "
-            "Restarts the call service"
+            "What the other side hears"
             if state.gain_available
             else "Changing the microphone gain is not available on this system"
         )

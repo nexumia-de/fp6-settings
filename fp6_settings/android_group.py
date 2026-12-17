@@ -1,9 +1,10 @@
-"""The "Android" group: the Waydroid container, now and at boot."""
+"""The "Android" group: the Waydroid container Android apps run in, now
+and at boot."""
 
 from fp6_settings import android
 from fp6_settings.group import SettingGroup, switch_row
 
-_FAILURE = "Could not change the Android container"
+_FAILURE = "Could not change Android"
 
 
 class AndroidGroup(SettingGroup):
@@ -13,11 +14,11 @@ class AndroidGroup(SettingGroup):
             toast,
             changed,
             title="Android",
-            description="The Waydroid container that Android apps run in. "
-            "A running Android needs about 1 GB of memory.",
+            description="Android apps run in a container; while it runs it needs "
+            "about 1 GB of memory",
         )
         self.running = switch_row(
-            "Container Running",
+            "Android Running",
             "",
             lambda on: self.start(android.set_running, on, failure=_FAILURE),
         )

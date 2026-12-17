@@ -22,8 +22,8 @@ class AppsGroup(SettingGroup):
             "view-refresh-symbolic",
             lambda: self.start(
                 apps.restart_portal,
-                failure="Could not restart the document portal",
-                success="Document portal restarted",
+                failure="Could not repair app start",
+                success="App start repaired",
             ),
         )
         self.add(self.portal)
@@ -38,7 +38,7 @@ class AppsGroup(SettingGroup):
         )
         self.portal.set_sensitive(state.portal.loaded)
         self.portal.set_subtitle(
-            "Restarts the document portal when Flatpak apps do not start"
+            "Helps when installed apps do not start"
             if state.portal.loaded
             else "Repairing app start is not available on this system"
         )

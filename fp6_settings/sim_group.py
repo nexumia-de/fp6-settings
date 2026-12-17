@@ -16,7 +16,7 @@ class SimGroup(SettingGroup):
             changed,
             title="SIM",
             description="Switching restarts the modem: calls and mobile data "
-            "are interrupted for a moment.",
+            "are interrupted for a moment",
         )
         self.active = Adw.ComboRow(
             title="Active SIM",
