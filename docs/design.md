@@ -28,7 +28,10 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   error output, which goes to the log. Single-sentence descriptions and
   subtitles end without a period.
 - **Changes** act at once (after the password) and are undone by
-  switching back; no confirmation dialogs.
+  switching back; no confirmation dialogs. A removal, which cannot be
+  switched back (a trusted Wi-Fi network), answers with a toast that
+  offers Undo; `SettingGroup.start(…, success=…, undo=…)` and
+  `toast(text, undo)` carry it.
 - **Unavailable** settings stay visible and insensitive with the reason
   in the subtitle.
 - Light and dark follow the system; Preferences offer Follow System,

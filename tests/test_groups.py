@@ -19,9 +19,15 @@ class Harness:
         self.host = host
         self.module = module
         self.toasts = []
+        # Undo of the last toast that offered one.
+        self.undo = None
         self.changes = 0
-        self.group = group_class(host, self.toasts.append, self.changed)
+        self.group = group_class(host, self.toast, self.changed)
         self.group.show(module.load(host))
+
+    def toast(self, text, undo=None):
+        self.toasts.append(text)
+        self.undo = undo
 
     def changed(self):
         self.changes += 1
@@ -63,6 +69,41 @@ def test_wifi_remove_button_stops_trusting_that_network():
     assert h.host.root_calls == [[wifi.TOOL, "remove", OFFICE]]
     assert titles(h.group) == ["No Trusted Networks"]
     assert h.group.remove_buttons == {}
+    assert h.toasts == ["“Office” removed"]
+
+
+def test_wifi_undo_trusts_a_removed_network_that_is_not_connected():
+    h = Harness(WifiGroup, wifi, DemoHost())
+    h.group.remove_buttons[OFFICE].emit("clicked")
+    h.wait()
+    h.undo()
+    h.wait(2)
+    assert h.host.root_calls[-1] == [wifi.TOOL, "add", OFFICE]
+    assert titles(h.group) == ["Office"]
+
+
+def test_wifi_undo_with_the_first_tool_version_trusts_the_connected_network():
+    host = DemoHost()
+    host.takes_uuid = False
+    host.trusted = [HOME]
+    h = Harness(WifiGroup, wifi, host)
+    h.group.remove_buttons[HOME].emit("clicked")
+    h.wait()
+    h.undo()
+    h.wait(2)
+    assert h.host.root_calls == [[wifi.TOOL, "remove"], [wifi.TOOL, "add"]]
+    assert titles(h.group) == ["Home"]
+
+
+def test_wifi_without_add_by_uuid_says_when_a_network_can_be_trusted_again():
+    host = DemoHost()
+    host.adds_uuid = False
+    h = Harness(WifiGroup, wifi, host)
+    h.group.remove_buttons[OFFICE].emit("clicked")
+    h.wait()
+    assert h.host.root_calls == [[wifi.TOOL, "remove", OFFICE]]
+    assert h.toasts == ["“Office” removed; connect to it to trust it again"]
+    assert h.undo is None
 
 
 def test_wifi_first_tool_version_offers_remove_for_the_connected_network_only():

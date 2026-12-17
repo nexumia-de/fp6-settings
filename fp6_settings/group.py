@@ -7,8 +7,9 @@ from phosh_toolkit import tasks
 
 class SettingGroup(Adw.PreferencesGroup):
     def __init__(self, host, toast, changed, **properties):
-        """`toast(text)` shows a message; `changed()` runs after a change
-        so the window reloads every group."""
+        """`toast(text)` shows a message, `toast(text, undo)` one with an
+        Undo button that calls undo(); `changed()` runs after a change so
+        the window reloads every group."""
         super().__init__(**properties)
         self.host = host
         self._toast = toast
@@ -34,11 +35,12 @@ class SettingGroup(Adw.PreferencesGroup):
         finally:
             self.showing = False
 
-    def start(self, change, *args, failure, success=None):
+    def start(self, change, *args, failure, success=None, undo=None):
         """Run change(host, *args) unless update() caused the signal.
         Afterwards: `failure` as a toast unless the password dialog was
         dismissed (a function of the result and the exception gives a
-        text for each failure), `success` as a toast if given, and a reload, also
+        text for each failure), `success` as a toast if given (with an
+        Undo button calling undo() if that is given), and a reload, also
         after a failure, so the rows show the real state again."""
         if self.showing or self.busy:
             return
@@ -50,6 +52,8 @@ class SettingGroup(Adw.PreferencesGroup):
             self.set_sensitive(True)
             if error is not None or not (result.ok or result.dismissed):
                 self._toast(failure(result, error) if callable(failure) else failure)
+            elif result.ok and success and undo:
+                self._toast(success, undo)
             elif result.ok and success:
                 self._toast(success)
             self._changed()

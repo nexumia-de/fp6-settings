@@ -69,3 +69,18 @@ def test_first_tool_version_can_only_remove_the_connected_network():
     assert not state.takes_uuid
     assert state.removable(state.current)
     assert not state.removable(wifi.Network(OFFICE, "Office"))
+
+
+def test_tool_that_adds_by_uuid_can_trust_any_network_again():
+    state = wifi.load(DemoHost())
+    assert state.adds_uuid
+    assert state.addable(wifi.Network(OFFICE, "Office"))
+
+
+def test_tool_that_removes_but_not_adds_by_uuid():
+    host = DemoHost()
+    host.adds_uuid = False
+    state = wifi.load(host)
+    assert state.takes_uuid and not state.adds_uuid
+    assert state.addable(state.current)
+    assert not state.addable(wifi.Network(OFFICE, "Office"))
