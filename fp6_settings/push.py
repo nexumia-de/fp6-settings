@@ -35,14 +35,6 @@ PRESETS = (
 
 # KUnifiedPush::DistributorStatus.
 UNKNOWN, IDLE, CONNECTED, NO_NETWORK, AUTHENTICATION_ERROR, NO_SETUP = range(6)
-STATUS = {
-    UNKNOWN: "Starting…",
-    IDLE: "Ready, no app uses it",
-    CONNECTED: "Connected",
-    NO_NETWORK: "Not connected",
-    AUTHENTICATION_ERROR: "The server refused the login",
-    NO_SETUP: "No server set up",
-}
 
 
 @dataclass(frozen=True)
@@ -58,7 +50,7 @@ class State:
     unit: units.Unit = units.Unit()
     # The management interface answered.
     running: bool = False
-    # A STATUS key while running, else None.
+    # A DistributorStatus while running, else None.
     status: int | None = None
     error: str = ""
     provider: str = ""
@@ -100,7 +92,7 @@ def load(host):
     status = _busctl(host, "status")
     if isinstance(status, int):
         state.running = True
-        state.status = status if status in STATUS else UNKNOWN
+        state.status = status if UNKNOWN <= status <= NO_SETUP else UNKNOWN
         state.error = _busctl(host, "errorMessage") or ""
         state.provider = _busctl(host, "pushProviderId") or ""
         if state.provider:
@@ -134,19 +126,28 @@ def normalize(text):
     return f"{parts.scheme}://{parts.netloc}{parts.path}".rstrip("/")
 
 
+# Why a server change failed, for the user; set_server's other errors
+# come from busctl and are not.
+NOT_ADDRESS = "Not a server address"
+NOT_RUNNING = "The push service is not running"
+NOT_NTFY = "This is not an ntfy server"
+UNREACHABLE = "The server cannot be reached"
+MESSAGES = (NOT_ADDRESS, NOT_RUNNING, NOT_NTFY, UNREACHABLE)
+
+
 def check_server(host, url):
     """Result 0 if `url` is an ntfy server that is up: its /v1/health
     answers {"healthy": true}."""
     answer = host.http_get(url + "/v1/health", timeout=10)
     if answer.code == HTTP_ERROR:
-        return Result(1, "", "This is not an ntfy server")
+        return Result(1, "", NOT_NTFY)
     if not answer.ok:
-        return Result(1, "", "The server cannot be reached")
+        return Result(1, "", UNREACHABLE)
     try:
         healthy = json.loads(answer.out).get("healthy") is True
     except (ValueError, AttributeError):
         healthy = False
-    return Result(0, "", "") if healthy else Result(1, "", "This is not an ntfy server")
+    return Result(0, "", "") if healthy else Result(1, "", NOT_NTFY)
 
 
 def set_server(host, state, text):
@@ -156,9 +157,9 @@ def set_server(host, state, text):
     sent to the new one (AuthMethod None)."""
     url = normalize(text)
     if url is None:
-        return Result(1, "", "Not a server address")
+        return Result(1, "", NOT_ADDRESS)
     if not state.running:
-        return Result(1, "", "The push service is not running")
+        return Result(1, "", NOT_RUNNING)
     if state.provider == NTFY and normalize(state.url) == url:
         return Result(0, "", "")
     checked = check_server(host, url)

@@ -40,7 +40,7 @@ only for the connected network. With a tool that takes a UUID after
 `remove` but not after `add`, removing a network that is not connected
 offers no Undo; the toast says "“Office” removed; connect to it to trust it again" (issue
 #6). Whether the installed tool takes a UUID after `add` was not
-checked on the phone; the app only passes one when the usage text says
+checked on the phone (issue #16); the app only passes one when the usage text says
 so.
 
 The first version of the command only knew the connected network. The
@@ -61,8 +61,8 @@ the data connection and the IMS service).
 | State | `/etc/fp6-sim-slot` (`1` physical, `2` eSIM; without the file: 2) |
 | Network | `mmcli -m any -J`: operator name, access technologies, state |
 
-Shown: the active SIM as a choice, and one line about the mobile
-network. Only those three values are read from the modem's output,
+Shown: the active SIM as a choice, and below it, in its own list, one
+line about the mobile network. Only those three values are read from the modem's output,
 which also holds numbers and identifiers.
 
 Switching interrupts calls and mobile data until the modem is back; the
@@ -91,18 +91,22 @@ overdrives some headsets.
 | Row | Change | State |
 |---|---|---|
 | Last Successful Backup | | modification time of `/var/lib/fp6-backup/last-success` |
-| Status | | `fp6-backup.service` activating: "Running…"; failed: "The last run failed"; `fp6-backup.timer` not active: "The daily backup is switched off"; else "Runs daily" |
+| Status | | shown only while `fp6-backup.service` is activating: "Running…" |
+| Banner | | `fp6-backup.service` failed: "The last backup failed" with **Back Up Now**; `fp6-backup.timer` not active: "The daily backup is switched off" |
 | Back Up Now | `systemctl start --no-block fp6-backup.service` (root) | insensitive while a backup runs |
 
 The start returns at once; the backup runs for minutes and needs the
-home network or the tunnel to the backup server. Its result shows in
-Status at the next reload.
+home network or the tunnel to the backup server. A failure shows in
+the banner at the next reload. Back Up Now is in its own list below the
+values; Repair VoLTE, Restart Push Service and Repair App Start are in
+the Troubleshooting group at the end of the page
+([design](design.md)).
 
 # Android
 
 | Row | Change |
 |---|---|
-| Container Running | `systemctl start` / `stop waydroid-container.service` (root) |
+| Android Running | `systemctl start` / `stop waydroid-container.service` (root) |
 | Start at Boot | `systemctl enable` / `disable waydroid-container.service` (root) |
 
 The two are independent: stopping does not disable, enabling does not
@@ -118,6 +122,15 @@ start.
 Flatpak apps do not start when the document portal's mount is gone; a
 restart of the portal brings it back.
 
+The texts in the window say the effect, not these services (design
+rule P6, issue #7): "Android Running", "Repair App Start" with "Helps
+when installed apps do not start", toasts such as "Calls repaired" and
+"Could not change where call audio goes". A failed server change shows
+push's own sentence when the app found the reason ("This is not an ntfy
+server", "The server cannot be reached", …); anything else, such as
+busctl's stderr, goes to the log and the toast says "Could not change
+the push server".
+
 # Push
 
 Apps get push notifications through one UnifiedPush distributor,
@@ -130,8 +143,8 @@ kcm_push_notifications`), which is not in Phosh's app grid.
 
 | Row | Change | State |
 |---|---|---|
-| Push Service | | management interface: `status` and `errorMessage`; without an answer "Not running"; without unit and answer "Instant notifications are not available on this system"; the raw `errorMessage` goes to the log, not into the row |
-| Server | dialog → `setPushProvider("Ntfy", {Url, AuthMethod: None})` | `pushProviderId`, `pushProviderConfiguration(<id>)["Url"]` |
+| Banner | | management interface `status`: without an answer "The push service is not running" with **Restart**; 3 "Push notifications are not connected"; 4 "The push server refused the login" and 5 "No push server is set up", both with **Change Server** while the server can be changed; 0–2 nothing. The raw `errorMessage` goes to the log |
+| Push Server | without unit and answer: insensitive, "Instant notifications are not available on this system"; dialog (a pencil, not an arrow: it opens no page) → `setPushProvider("Ntfy", {Url, AuthMethod: None})` | `pushProviderId`, `pushProviderConfiguration(<id>)["Url"]` |
 | Apps Using Push | | `registeredClients`: name from the app's desktop file (else the service name), the description as subtitle |
 | Restart Push Service | `systemctl --user restart kunifiedpush-distributor.service` | unit loaded |
 

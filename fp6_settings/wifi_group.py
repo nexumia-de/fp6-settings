@@ -20,7 +20,7 @@ class WifiGroup(SettingGroup):
             changed,
             title="Trusted Wi-Fi",
             description="SSH, KDE Connect, LocalSend and AusweisApp accept "
-            "connections only on trusted Wi-Fi networks.",
+            "connections only on trusted Wi-Fi networks",
         )
         self._state = wifi.State()
         # Rows of the trusted networks, or the one row saying there are none.

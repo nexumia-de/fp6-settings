@@ -1,4 +1,6 @@
-"""The main window: one scrolling page with a group per setting. The state is read
+"""The main window: one scrolling page with a group per setting and, at
+the end, a Troubleshooting group with the settings' repair rows; above
+it a banner for the first problem a setting reports. The state is read
 in a worker (the commands take a moment) when the window opens, when it
 becomes the active window again and after every change."""
 
@@ -69,14 +71,29 @@ class Window(Adw.ApplicationWindow):
 
         self._toasts = Adw.ToastOverlay()
         page = Adw.PreferencesPage()
+        self.troubleshooting = Adw.PreferencesGroup(
+            title="Troubleshooting",
+            description="Repairs for when something stopped working",
+        )
         for name, _, group_class in SETTINGS:
             group = group_class(host, self.toast, self.reload)
             setattr(self, name, group)
-            page.add(group)
+            for part in group.parts:
+                page.add(part)
+            for row in group.repairs:
+                self.troubleshooting.add(row)
+            if group.repairs:
+                group.others.append(self.troubleshooting)
+        page.add(self.troubleshooting)
         self._toasts.set_child(page)
+
+        self.banner = Adw.Banner()
+        self._problem = None
+        self.banner.connect("button-clicked", lambda _: self._problem and self._problem.action())
 
         view = Adw.ToolbarView(content=self._toasts)
         view.add_top_bar(header)
+        view.add_top_bar(self.banner)
         self.set_content(view)
 
         # Back from the Wi-Fi settings or another app: the network or
@@ -91,6 +108,17 @@ class Window(Adw.ApplicationWindow):
             toast.connect("button-clicked", lambda _: undo())
         self._toasts.add_toast(toast)
 
+    def _show_problem(self):
+        """The first problem in page order in the banner, or none."""
+        groups = [getattr(self, name) for name, _, _ in SETTINGS]
+        self._problem = next((g.problem for g in groups if g.problem), None)
+        if self._problem is None:
+            self.banner.set_revealed(False)
+            return
+        self.banner.set_title(self._problem.title)
+        self.banner.set_button_label(self._problem.button or None)
+        self.banner.set_revealed(True)
+
     def reload(self):
         if self._loading:
             self._again = True
@@ -103,6 +131,7 @@ class Window(Adw.ApplicationWindow):
         if error is None:
             for name, _, _ in SETTINGS:
                 getattr(self, name).show(getattr(state, name))
+            self._show_problem()
         else:
             self.toast("Could not read the settings")
         self.loaded += 1
