@@ -37,6 +37,23 @@ def test_change_server_and_failures_as_toasts():
     assert len(h.host.push_calls) == 1
 
 
+def test_failed_call_shows_a_sentence_and_logs_the_error(caplog):
+    h = Harness(PushGroup, push)
+    # Stops after the state was read: busctl fails with its own text.
+    h.host.units[(push.SERVICE, True)][0] = "inactive"
+    h.group.change_server("https://ntfy.sh")
+    h.wait()
+    assert h.toasts == ["Could not change the push server"]
+    assert "not activatable" in caplog.text
+
+
+def test_server_row_opens_a_dialog_and_looks_like_it():
+    g = Harness(PushGroup, push).group
+    assert g.server.get_title() == "Push Server"
+    assert not g.server.has_css_class("property")
+    assert isinstance(g.open_server_dialog(), ServerDialog)
+
+
 def test_stopped_and_missing_distributor():
     host = DemoHost()
     host.units[(push.SERVICE, True)][0] = "inactive"

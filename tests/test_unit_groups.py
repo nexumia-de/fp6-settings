@@ -51,7 +51,7 @@ def test_calls_repair_restarts_imsd_and_says_so():
     assert not h.group.get_sensitive()
     h.wait()
     assert h.host.unit_calls == [["systemctl", "restart", "imsd.service"]]
-    assert h.toasts == ["Call service restarted"]
+    assert h.toasts == ["Calls repaired"]
     assert h.group.get_sensitive()
 
 
@@ -64,7 +64,7 @@ def test_calls_dismissed_password_is_silent_and_failure_is_not():
     h.host.unit_error = (1, "", "Failed to restart imsd.service: Job failed\n")
     h.group.repair.activate()
     h.wait(2)
-    assert h.toasts == ["Could not restart the call service"]
+    assert h.toasts == ["Could not repair calls"]
 
 
 def test_calls_earpiece_switch_and_gain():
@@ -145,7 +145,7 @@ def test_apps_updates_switch_and_portal_restart():
     assert not h.group.updates.get_active()
     h.group.portal.activate()
     h.wait(2)
-    assert h.toasts == ["Document portal restarted"]
+    assert h.toasts == ["App start repaired"]
     assert h.host.unit_calls[-1] == [
         "systemctl",
         "--user",

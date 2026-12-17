@@ -18,7 +18,15 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   that push a page each on an `AdwNavigationView`.
 - **Rows**: a switch for on/off, a choice for values, an activatable
   row with a leading icon for an action ("Repair VoLTE"); an action
-  answers with a toast, because nothing else on the page changes.
+  answers with a toast, because nothing else on the page changes. A
+  row that opens a dialog ends in a pencil (`document-edit-symbolic`),
+  not an arrow, which promises a page (Push Server). A choice gets a
+  short subtitle or none; what a change costs goes into the group
+  description (Microphone Gain).
+- **Texts** say the effect, never a service or package name (the
+  document portal, imsd, Waydroid); a toast never shows a command's
+  error output, which goes to the log. Single-sentence descriptions and
+  subtitles end without a period.
 - **Changes** act at once (after the password) and are undone by
   switching back; no confirmation dialogs. A removal, which cannot be
   switched back (a trusted Wi-Fi network), answers with a toast that

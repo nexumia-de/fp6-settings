@@ -94,7 +94,7 @@ Status at the next reload.
 
 | Row | Change |
 |---|---|
-| Container Running | `systemctl start` / `stop waydroid-container.service` (root) |
+| Android Running | `systemctl start` / `stop waydroid-container.service` (root) |
 | Start at Boot | `systemctl enable` / `disable waydroid-container.service` (root) |
 
 The two are independent: stopping does not disable, enabling does not
@@ -110,6 +110,15 @@ start.
 Flatpak apps do not start when the document portal's mount is gone; a
 restart of the portal brings it back.
 
+The texts in the window say the effect, not these services (design
+rule P6, issue #7): "Android Running", "Repair App Start" with "Helps
+when installed apps do not start", toasts such as "Calls repaired" and
+"Could not change where call audio goes". A failed server change shows
+push's own sentence when the app found the reason ("This is not an ntfy
+server", "The server cannot be reached", …); anything else, such as
+busctl's stderr, goes to the log and the toast says "Could not change
+the push server".
+
 # Push
 
 Apps get push notifications through one UnifiedPush distributor,
@@ -123,7 +132,7 @@ kcm_push_notifications`), which is not in Phosh's app grid.
 | Row | Change | State |
 |---|---|---|
 | Push Service | | management interface: `status` and `errorMessage`; without an answer "Not running"; without unit and answer "Instant notifications are not available on this system"; the raw `errorMessage` goes to the log, not into the row |
-| Server | dialog → `setPushProvider("Ntfy", {Url, AuthMethod: None})` | `pushProviderId`, `pushProviderConfiguration(<id>)["Url"]` |
+| Push Server | dialog (a pencil, not an arrow: it opens no page) → `setPushProvider("Ntfy", {Url, AuthMethod: None})` | `pushProviderId`, `pushProviderConfiguration(<id>)["Url"]` |
 | Apps Using Push | | `registeredClients`: name from the app's desktop file (else the service name), the description as subtitle |
 | Restart Push Service | `systemctl --user restart kunifiedpush-distributor.service` | unit loaded |
 

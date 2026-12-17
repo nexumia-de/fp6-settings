@@ -4,6 +4,7 @@ a dialog to change it, and the apps that use push."""
 import logging
 
 from gi.repository import Adw, Gtk
+from phosh_toolkit.redact import redact
 
 from fp6_settings import push
 from fp6_settings.group import SettingGroup, button_row
@@ -13,7 +14,13 @@ log = logging.getLogger(__name__)
 
 
 def _failure(result, error):
-    return (result.err.strip() if result else "") or "Could not change the push server"
+    """push's own sentences as they are; anything else (stderr of busctl,
+    an exception) goes to the log, the toast says what failed."""
+    text = result.err.strip() if result else ""
+    if text in push.MESSAGES:
+        return text
+    log.warning("Push server not changed: %s", redact(text or str(error), None))
+    return "Could not change the push server"
 
 
 class PushGroup(SettingGroup):
@@ -24,15 +31,15 @@ class PushGroup(SettingGroup):
             changed,
             title="Push",
             description="Apps get notifications through one push service; "
-            "the server is chosen here for all of them.",
+            "the server is chosen here for all of them",
         )
         self._state = push.State()
         self.service = Adw.ActionRow(title="Push Service", use_markup=False)
         self.service.add_css_class("property")
         self.add(self.service)
-        self.server = Adw.ActionRow(title="Server", activatable=True, use_markup=False)
-        self.server.add_css_class("property")
-        self.server.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        # Opens a dialog, not a page: a pencil, not an arrow.
+        self.server = Adw.ActionRow(title="Push Server", activatable=True, use_markup=False)
+        self.server.add_suffix(Gtk.Image(icon_name="document-edit-symbolic"))
         self.server.connect("activated", lambda _: self.open_server_dialog())
         self.add(self.server)
         self.apps = Adw.ExpanderRow(title="Apps Using Push")
