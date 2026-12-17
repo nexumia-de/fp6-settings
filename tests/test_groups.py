@@ -103,7 +103,7 @@ def test_wifi_without_add_by_uuid_says_when_a_network_can_be_trusted_again():
     h.group.remove_buttons[OFFICE].emit("clicked")
     h.wait()
     assert h.host.root_calls == [[wifi.TOOL, "remove", OFFICE]]
-    assert h.toasts == ["Connect to it to trust it again"]
+    assert h.toasts == ["“Office” removed; connect to it to trust it again"]
     assert h.undo is None
 
 

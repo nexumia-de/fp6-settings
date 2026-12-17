@@ -97,7 +97,7 @@ class WifiGroup(SettingGroup):
                 state,
                 network,
                 failure=_FAILURE,
-                success="Connect to it to trust it again",
+                success=f"“{network.name}” removed; connect to it to trust it again",
             )
 
     def _note(self, title, subtitle):
