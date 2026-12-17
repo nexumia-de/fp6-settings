@@ -38,6 +38,8 @@ class SimGroup(SettingGroup):
     def update(self, state):
         self.active.set_selected(_SLOTS.index(state.slot))
         self.active.set_sensitive(state.available)
-        self.active.set_subtitle("" if state.available else "fp6-sim is not installed")
+        self.active.set_subtitle(
+            "" if state.available else "Switching the SIM is not available on this system"
+        )
         self.network.set_subtitle(state.network or "No information")
         self.network.set_visible(state.available)

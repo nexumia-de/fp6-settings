@@ -1,11 +1,15 @@
 """The "Push" group: the push service and its state, the push server with
 a dialog to change it, and the apps that use push."""
 
+import logging
+
 from gi.repository import Adw, Gtk
 
 from fp6_settings import push
 from fp6_settings.group import SettingGroup, button_row
 from fp6_settings.push_server_dialog import ServerDialog
+
+log = logging.getLogger(__name__)
 
 
 def _failure(result, error):
@@ -50,13 +54,14 @@ class PushGroup(SettingGroup):
     def update(self, state):
         self._state = state
         if not state.available:
-            status = "Not available: KUnifiedPush is not installed"
+            status = "Instant notifications are not available on this system"
         elif not state.running:
             status = "Not running"
         else:
             status = push.STATUS[state.status]
             if state.error:
-                status = f"{status}: {state.error}"
+                # The raw error is for the log, not for a row value.
+                log.warning("Push service error: %s", state.error)
         self.service.set_subtitle(status)
 
         server = state.url.rstrip("/") or "None"

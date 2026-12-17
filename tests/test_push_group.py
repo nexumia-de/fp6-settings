@@ -51,7 +51,9 @@ def test_stopped_and_missing_distributor():
     host = DemoHost()
     del host.units[(push.SERVICE, True)]
     h = Harness(PushGroup, push, host)
-    assert h.group.service.get_subtitle().startswith("Not available")
+    assert h.group.service.get_subtitle() == (
+        "Instant notifications are not available on this system"
+    )
     assert not h.group.server.get_visible() and not h.group.restart.get_visible()
 
 

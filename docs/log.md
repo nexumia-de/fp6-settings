@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-17
+* **Update**: [Settings](settings.md#push), all groups (issue #3): rows that are unavailable say the effect ("Instant notifications are not available on this system", "Backups are not available on this system", ...) instead of package, daemon or helper names, which would be a design-rule violation (P6). The Push Service row no longer appends the raw `errorMessage` to its status (P4); it goes to the log. Tests check the new texts; checks run, see the pull request.
+
 ## 2026-12-16
 * **Update**: [Settings](settings.md#push): new group Push for the UnifiedPush distributor KUnifiedPush (issue #1): state, server, registered apps and a restart, read from its D-Bus management interface (`busctl`) or, when it does not run, from its config files; the server is changed to an ntfy server after a `/v1/health` check with `setPushProvider`. Decision [Push server through the management interface](decisions/push-server-via-management.md). [Architecture](architecture.md): `push.py`, `push_config.py`, `Host.http_get`, `Host.app_name`; a group's failure text may depend on the result. Prior art: no GTK/Phosh UI for a UnifiedPush distributor found; the KCM runs with `kcmshell6 kcm_push_notifications`. 64 tests; real distributor only read; the change tested against a second distributor on a private bus (see Settings, Checked).
 

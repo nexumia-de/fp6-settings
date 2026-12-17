@@ -49,14 +49,14 @@ class CallsGroup(SettingGroup):
             "Restarts the call service when calls over 4G stopped working; "
             "calls fail for a few seconds"
             if state.imsd.loaded
-            else "The call service imsd is not installed"
+            else "Repairing calls is not available on this system"
         )
         self.earpiece.set_active(state.earpiece.active)
         self.earpiece.set_sensitive(state.earpiece.loaded)
         self.earpiece.set_subtitle(
             "Call audio goes to the earpiece instead of the speaker"
             if state.earpiece.loaded
-            else "The earpiece router is not installed"
+            else "Routing call audio to the earpiece is not available on this system"
         )
         self.gain.set_selected(calls.GAINS.index(state.gain))
         self.gain.set_sensitive(state.gain_available)
@@ -64,5 +64,5 @@ class CallsGroup(SettingGroup):
             "What the other side hears; lower it if a headset sounds overdriven. "
             "Restarts the call service"
             if state.gain_available
-            else "fp6-call-gain is not installed"
+            else "Changing the microphone gain is not available on this system"
         )

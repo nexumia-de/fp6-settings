@@ -114,7 +114,7 @@ kcm_push_notifications`), which is not in Phosh's app grid.
 
 | Row | Change | State |
 |---|---|---|
-| Push Service | | management interface: `status` and `errorMessage`; without an answer "Not running"; without unit and answer "Not available" |
+| Push Service | | management interface: `status` and `errorMessage`; without an answer "Not running"; without unit and answer "Instant notifications are not available on this system"; the raw `errorMessage` goes to the log, not into the row |
 | Server | dialog → `setPushProvider("Ntfy", {Url, AuthMethod: None})` | `pushProviderId`, `pushProviderConfiguration(<id>)["Url"]` |
 | Apps Using Push | | `registeredClients`: name from the app's desktop file (else the service name), the description as subtitle |
 | Restart Push Service | `systemctl --user restart kunifiedpush-distributor.service` | unit loaded |
