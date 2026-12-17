@@ -55,6 +55,8 @@ class DemoHost:
         # False: the first fp6-trusted-wlan, which only knows the
         # connected network.
         self.takes_uuid = True
+        # False: a version that takes a UUID only after remove.
+        self.adds_uuid = True
         # Exit status of the next command run as root (authentication
         # dismissed, tool failed); 0 lets it change the state.
         self.root_code = 0
@@ -147,8 +149,9 @@ class DemoHost:
             ]
             return Result(0, "\n".join(lines) + "\n", "")
         if argv[0] == wifi.TOOL:
-            arg = " [uuid]" if self.takes_uuid else ""
-            return Result(2, "", f"usage: fp6-trusted-wlan add{arg}|remove{arg}|list|sync\n")
+            add = " [uuid]" if self.takes_uuid and self.adds_uuid else ""
+            remove = " [uuid]" if self.takes_uuid else ""
+            return Result(2, "", f"usage: fp6-trusted-wlan add{add}|remove{remove}|list|sync\n")
         if argv[0] == "systemctl":
             return self._systemctl(argv)
         if argv[0] == "mmcli":
@@ -165,7 +168,8 @@ class DemoHost:
             return Result(self.root_code, "", "demo: failed")
         if argv[0] == wifi.TOOL:
             # As the tool: the UUID if it takes one, else the connected network.
-            uuid = argv[2] if self.takes_uuid and len(argv) > 2 else self.active
+            takes = self.takes_uuid and (argv[1] == "remove" or self.adds_uuid)
+            uuid = argv[2] if takes and len(argv) > 2 else self.active
             if uuid is None:
                 return Result(1, "", "no Wi-Fi network connected")
             if argv[1] == "add" and uuid not in self.trusted:

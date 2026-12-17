@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-17
+* **Update**: [Settings](settings.md#trusted-wi-fi), [Design](design.md) (issue #6): removing a trusted Wi-Fi network shows a toast with Undo, which trusts it again with `fp6-trusted-wlan add <uuid>` when the usage text has `add [uuid]` (unverified on the phone), else with plain `add` for the connected network; without that, a network that is not connected gets a toast saying to connect to trust it again. `SettingGroup.start` takes `undo`, the window's toast an Undo button. Trusting a saved network that is not connected is issue #12. 69 tests, screenshots at 360×720 and 1000×700 in demo mode.
 * **Update**: [Settings](settings.md#push), all groups (issue #3): rows that are unavailable say the effect ("Instant notifications are not available on this system", "Backups are not available on this system", ...) instead of package, daemon or helper names, which would be a design-rule violation (P6). The Push Service row no longer appends the raw `errorMessage` to its status (P4); it goes to the log. Tests check the new texts; checks run, see the pull request.
 
 ## 2026-12-16
