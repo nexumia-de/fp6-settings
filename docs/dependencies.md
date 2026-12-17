@@ -10,7 +10,7 @@ Nothing is bundled except the toolkit's Python package.
 
 | Dependency | Version | Licence | From |
 |---|---|---|---|
-| `phosh-toolkit` (`lib/phosh_toolkit`) | v0.10.0 (`3cf8d3f4d6f6c51a33ca34e8a1248b38da434f00`) | GPL-3.0-or-later (read from its `LICENSE`; compatible with AGPL-3.0-or-later) | submodule `toolkit/`, installed into the app's own directory with its licence text |
+| `phosh-toolkit` (`lib/phosh_toolkit`) | v0.14.0 (`a74da6925d529501d48faa96d03c0a419f0b905f`) | GPL-3.0-or-later (read from its `LICENSE`; compatible with AGPL-3.0-or-later) | submodule `toolkit/`, installed into the app's own directory with its licence text |
 
 From the system: Python ≥ 3.12, PyGObject, GTK 4, libadwaita ≥ 1.5,
 libsoup 3 and libsecret (used by the toolkit's Report a Problem),

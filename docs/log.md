@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-17
+* **Update**: the `toolkit/` submodule is at `v0.14.0` (`a74da69`, was `v0.10.0`). No call changed.
 * **Update**: [Settings](settings.md#push), all groups (issue #3): rows that are unavailable say the effect ("Instant notifications are not available on this system", "Backups are not available on this system", ...) instead of package, daemon or helper names, which would be a design-rule violation (P6). The Push Service row no longer appends the raw `errorMessage` to its status (P4); it goes to the log. Tests check the new texts; checks run, see the pull request.
 
 ## 2026-12-16
