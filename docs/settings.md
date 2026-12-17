@@ -30,7 +30,7 @@ with the toast "“Office” removed" and **Undo**, which trusts it again
 the usage text has `add [uuid]`, otherwise plain `add`, which is right
 only for the connected network. With a tool that takes a UUID after
 `remove` but not after `add`, removing a network that is not connected
-offers no Undo; the toast says "Connect to it to trust it again" (issue
+offers no Undo; the toast says "“Office” removed; connect to it to trust it again" (issue
 #6). Whether the installed tool takes a UUID after `add` was not
 checked on the phone; the app only passes one when the usage text says
 so.
