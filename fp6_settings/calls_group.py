@@ -1,5 +1,5 @@
-"""The "Calls" group: repair VoLTE, the earpiece router and the
-microphone gain."""
+"""The "Calls" group: the earpiece router and the microphone gain; the
+VoLTE repair goes to the page's Troubleshooting group."""
 
 from gi.repository import Adw, Gtk
 
@@ -27,7 +27,7 @@ class CallsGroup(SettingGroup):
                 success="Calls repaired",
             ),
         )
-        self.add(self.repair)
+        self.repairs.append(self.repair)
         self.earpiece = switch_row(
             "Earpiece for Calls",
             "",

@@ -1,8 +1,22 @@
 """What every setting's group shares: show a state, run a change in a
-worker, report a failure and ask the window to reload."""
+worker, report a failure and ask the window to reload. A setting may
+also have an untitled group of values below its own, repair rows for the
+page's Troubleshooting group and a problem for the window's banner."""
+
+from dataclasses import dataclass
 
 from gi.repository import Adw, Gtk
 from phosh_toolkit import tasks
+
+
+@dataclass(frozen=True)
+class Problem:
+    """A persistent problem for the window's banner, with at most one
+    button: `button` is its label, `action()` runs when it is pressed."""
+
+    title: str
+    button: str = ""
+    action: object = None
 
 
 class SettingGroup(Adw.PreferencesGroup):
@@ -21,6 +35,21 @@ class SettingGroup(Adw.PreferencesGroup):
         # group stays as it is, also when the window reloads meanwhile
         # (the password dialog makes the window inactive and active).
         self.busy = False
+        # Groups the window adds right after this one (values, P2).
+        self.parts = [self]
+        # Rows the window puts into the Troubleshooting group (P5).
+        self.repairs = []
+        # Widgets outside `parts` that are insensitive during a change;
+        # the window adds the Troubleshooting group if there are repairs.
+        self.others = []
+        # A Problem shown in the window's banner, or None; set by update().
+        self.problem = None
+
+    def values(self):
+        """A new untitled group for read-only values below this one."""
+        group = Adw.PreferencesGroup()
+        self.parts.append(group)
+        return group
 
     def update(self, state):
         """Set the rows from `state`; for subclasses."""
@@ -45,11 +74,13 @@ class SettingGroup(Adw.PreferencesGroup):
         if self.showing or self.busy:
             return
         self.busy = True
-        self.set_sensitive(False)
+        for widget in self.parts + self.others:
+            widget.set_sensitive(False)
 
         def done(result, error):
             self.busy = False
-            self.set_sensitive(True)
+            for widget in self.parts + self.others:
+                widget.set_sensitive(True)
             if error is not None or not (result.ok or result.dismissed):
                 self._toast(failure(result, error) if callable(failure) else failure)
             elif result.ok and success and undo:

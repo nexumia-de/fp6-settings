@@ -3,7 +3,7 @@ type: Reference
 title: Architecture
 description: How FP6 Settings shows and changes settings through the phone's own commands: host layer, pkexec, demo mode, reload, and how to add a setting.
 tags: [architecture, polkit, testing]
-generated: { by: claude-code/2.1.332, at: 2026-12-10T20:01:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-17T19:30:00Z }
 ---
 
 # Principle
@@ -25,9 +25,9 @@ app through an internal interface.
 | `units.py` | systemd units, system and user: `query` (loaded, active, activating, failed, enabled) and `change` with `systemctl`. |
 | `calls.py`, `backup.py`, `android.py`, `apps.py` | Settings that are units and files, same shape as `wifi.py`. |
 | `push.py`, `push_config.py` | The push distributor: state, server and apps from its D-Bus management interface (`busctl`), or from its config files when it does not run; the server change. |
-| `group.py` | `SettingGroup`: `show(state)` calls the subclass's `update`, `start(change, …)` runs a change in a worker (`phosh_toolkit.tasks`), toasts and asks for a reload; row helpers. |
+| `group.py` | `SettingGroup`: `show(state)` calls the subclass's `update`, `start(change, …)` runs a change in a worker (`phosh_toolkit.tasks`), toasts and asks for a reload; `values()` (an untitled group below), `repairs` (rows for Troubleshooting), `problem` (a `Problem` for the banner); row helpers. |
 | `*_group.py` | The `AdwPreferencesGroup` of a setting: rows and `update(state)`. |
-| `window.py` | One scrolling page with the groups listed in `SETTINGS`; loads all states in a worker. |
+| `window.py` | One scrolling page with the groups listed in `SETTINGS` (and their `parts`), the Troubleshooting group and the banner with the first problem; loads all states in a worker. |
 | `preferences.py` | The app's own preferences (style), `phosh_toolkit.settings.JsonStore`. |
 | `main.py` | `Adw.Application`: actions, About, Report a Problem (`phosh_toolkit.feedback`). |
 

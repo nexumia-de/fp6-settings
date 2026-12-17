@@ -14,7 +14,7 @@ pytestmark = pytest.mark.usefixtures("display")
 def test_shows_state_server_and_apps_without_running_a_change():
     h = Harness(PushGroup, push)
     g = h.group
-    assert g.service.get_subtitle() == "Connected"
+    assert g.problem is None
     assert g.server.get_subtitle() == "https://unifiedpush.kde.org"
     assert g.server.get_sensitive()
     assert g.apps.get_subtitle() == "2 apps"
@@ -58,20 +58,48 @@ def test_stopped_and_missing_distributor():
     host = DemoHost()
     host.units[(push.SERVICE, True)][0] = "inactive"
     h = Harness(PushGroup, push, host)
-    assert h.group.service.get_subtitle() == "Not running"
+    assert h.group.problem.title == "The push service is not running"
+    assert h.group.problem.button == "Restart"
     assert not h.group.server.get_sensitive() and h.group.open_server_dialog() is None
     assert h.group.restart.get_sensitive()
-    h.group.restart.activate()
+    # The banner's button.
+    h.group.problem.action()
     h.wait()
     assert h.toasts == ["Push service restarted"]
-    assert h.group.service.get_subtitle() == "Connected"
+    assert h.group.problem is None
     host = DemoHost()
     del host.units[(push.SERVICE, True)]
     h = Harness(PushGroup, push, host)
-    assert h.group.service.get_subtitle() == (
+    assert h.group.server.get_subtitle() == (
         "Instant notifications are not available on this system"
     )
-    assert not h.group.server.get_visible() and not h.group.restart.get_visible()
+    assert not h.group.server.get_sensitive()
+    assert not h.group.apps_group.get_visible() and not h.group.restart.get_visible()
+    assert h.group.problem is None
+
+
+@pytest.mark.parametrize(
+    ("status", "title", "button"),
+    [
+        (push.NO_NETWORK, "Push notifications are not connected", ""),
+        (push.AUTHENTICATION_ERROR, "The push server refused the login", "Change Server"),
+        (push.NO_SETUP, "No push server is set up", "Change Server"),
+    ],
+)
+def test_problems_of_the_running_service_go_to_the_banner(status, title, button):
+    host = DemoHost()
+    host.push_status = status
+    g = Harness(PushGroup, push, host).group
+    assert (g.problem.title, g.problem.button) == (title, button)
+    if button:
+        assert isinstance(g.problem.action(), ServerDialog)
+
+
+def test_healthy_states_show_no_problem():
+    for status in (push.UNKNOWN, push.IDLE, push.CONNECTED):
+        host = DemoHost()
+        host.push_status = status
+        assert Harness(PushGroup, push, host).group.problem is None
 
 
 def test_other_provider_is_shown_not_changed():

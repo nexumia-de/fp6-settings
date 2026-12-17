@@ -3,7 +3,7 @@ type: Reference
 title: Settings
 description: What each setting of FP6 Settings shows, which command and files it uses, and what was checked on the phone.
 tags: [wifi, firewall, sim, modem, push, unifiedpush]
-generated: { by: claude-code/2.1.332, at: 2026-12-17T19:10:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-17T19:30:00Z }
 ---
 
 # Trusted Wi-Fi
@@ -53,8 +53,8 @@ the data connection and the IMS service).
 | State | `/etc/fp6-sim-slot` (`1` physical, `2` eSIM; without the file: 2) |
 | Network | `mmcli -m any -J`: operator name, access technologies, state |
 
-Shown: the active SIM as a choice, and one line about the mobile
-network. Only those three values are read from the modem's output,
+Shown: the active SIM as a choice, and below it, in its own list, one
+line about the mobile network. Only those three values are read from the modem's output,
 which also holds numbers and identifiers.
 
 Switching interrupts calls and mobile data until the modem is back; the
@@ -83,12 +83,16 @@ overdrives some headsets.
 | Row | Change | State |
 |---|---|---|
 | Last Successful Backup | | modification time of `/var/lib/fp6-backup/last-success` |
-| Status | | `fp6-backup.service` activating: "Running…"; failed: "The last run failed"; `fp6-backup.timer` not active: "The daily backup is switched off"; else "Runs daily" |
+| Status | | shown only while `fp6-backup.service` is activating: "Running…" |
+| Banner | | `fp6-backup.service` failed: "The last backup failed" with **Back Up Now**; `fp6-backup.timer` not active: "The daily backup is switched off" |
 | Back Up Now | `systemctl start --no-block fp6-backup.service` (root) | insensitive while a backup runs |
 
 The start returns at once; the backup runs for minutes and needs the
-home network or the tunnel to the backup server. Its result shows in
-Status at the next reload.
+home network or the tunnel to the backup server. A failure shows in
+the banner at the next reload. Back Up Now is in its own list below the
+values; Repair VoLTE, Restart Push Service and Repair App Start are in
+the Troubleshooting group at the end of the page
+([design](design.md)).
 
 # Android
 
@@ -131,8 +135,8 @@ kcm_push_notifications`), which is not in Phosh's app grid.
 
 | Row | Change | State |
 |---|---|---|
-| Push Service | | management interface: `status` and `errorMessage`; without an answer "Not running"; without unit and answer "Instant notifications are not available on this system"; the raw `errorMessage` goes to the log, not into the row |
-| Push Server | dialog (a pencil, not an arrow: it opens no page) → `setPushProvider("Ntfy", {Url, AuthMethod: None})` | `pushProviderId`, `pushProviderConfiguration(<id>)["Url"]` |
+| Banner | | management interface `status`: without an answer "The push service is not running" with **Restart**; 3 "Push notifications are not connected"; 4 "The push server refused the login" and 5 "No push server is set up", both with **Change Server** while the server can be changed; 0–2 nothing. The raw `errorMessage` goes to the log |
+| Push Server | without unit and answer: insensitive, "Instant notifications are not available on this system"; dialog (a pencil, not an arrow: it opens no page) → `setPushProvider("Ntfy", {Url, AuthMethod: None})` | `pushProviderId`, `pushProviderConfiguration(<id>)["Url"]` |
 | Apps Using Push | | `registeredClients`: name from the app's desktop file (else the service name), the description as subtitle |
 | Restart Push Service | `systemctl --user restart kunifiedpush-distributor.service` | unit loaded |
 

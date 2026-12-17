@@ -35,14 +35,6 @@ PRESETS = (
 
 # KUnifiedPush::DistributorStatus.
 UNKNOWN, IDLE, CONNECTED, NO_NETWORK, AUTHENTICATION_ERROR, NO_SETUP = range(6)
-STATUS = {
-    UNKNOWN: "Starting…",
-    IDLE: "Ready, no app uses it",
-    CONNECTED: "Connected",
-    NO_NETWORK: "Not connected",
-    AUTHENTICATION_ERROR: "The server refused the login",
-    NO_SETUP: "No server set up",
-}
 
 
 @dataclass(frozen=True)
@@ -58,7 +50,7 @@ class State:
     unit: units.Unit = units.Unit()
     # The management interface answered.
     running: bool = False
-    # A STATUS key while running, else None.
+    # A DistributorStatus while running, else None.
     status: int | None = None
     error: str = ""
     provider: str = ""
@@ -100,7 +92,7 @@ def load(host):
     status = _busctl(host, "status")
     if isinstance(status, int):
         state.running = True
-        state.status = status if status in STATUS else UNKNOWN
+        state.status = status if UNKNOWN <= status <= NO_SETUP else UNKNOWN
         state.error = _busctl(host, "errorMessage") or ""
         state.provider = _busctl(host, "pushProviderId") or ""
         if state.provider:
