@@ -43,7 +43,9 @@ class WifiGroup(SettingGroup):
         for network in state.trusted:
             self.rows.append(self._network_row(state, network))
         if not state.available:
-            self.rows.append(self._note("Not Available", "fp6-trusted-wlan is not installed"))
+            self.rows.append(
+                self._note("Not Available", "Trusted networks cannot be managed on this system")
+            )
         elif not state.trusted:
             self.rows.append(self._note("No Trusted Networks", ""))
         for row in self.rows:

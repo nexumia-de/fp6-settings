@@ -33,6 +33,8 @@ class AndroidGroup(SettingGroup):
         container = state.container
         self.running.set_active(container.active)
         self.running.set_sensitive(container.loaded)
-        self.running.set_subtitle("" if container.loaded else "Waydroid is not installed")
+        self.running.set_subtitle(
+            "" if container.loaded else "Android apps are not available on this system"
+        )
         self.autostart.set_active(container.enabled)
         self.autostart.set_sensitive(container.loaded)

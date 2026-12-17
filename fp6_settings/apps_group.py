@@ -34,11 +34,11 @@ class AppsGroup(SettingGroup):
         self.updates.set_subtitle(
             "Updates the nexumia apps every morning, also over mobile data"
             if state.updates.loaded
-            else "The update timer is not installed"
+            else "Daily app updates are not available on this system"
         )
         self.portal.set_sensitive(state.portal.loaded)
         self.portal.set_subtitle(
             "Restarts the document portal when Flatpak apps do not start"
             if state.portal.loaded
-            else "The document portal is not installed"
+            else "Repairing app start is not available on this system"
         )

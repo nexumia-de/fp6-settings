@@ -115,6 +115,7 @@ def test_wifi_without_connection_or_tool_cannot_add():
     h.changed()
     assert titles(h.group) == ["Not Available"]
     assert not h.group.add_row.get_visible()
+    assert h.group.rows[0].get_subtitle() == "Trusted networks cannot be managed on this system"
 
 
 def test_sim_shows_and_switches_the_slot():
@@ -144,6 +145,7 @@ def test_sim_without_tool():
     h = Harness(SimGroup, sim, host)
     assert not h.group.active.get_sensitive()
     assert not h.group.network.get_visible()
+    assert h.group.active.get_subtitle() == "Switching the SIM is not available on this system"
 
 
 def test_window_loads_and_reloads_after_a_change():

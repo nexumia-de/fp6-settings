@@ -98,6 +98,10 @@ def test_calls_without_units_and_tool():
     assert not h.group.repair.get_sensitive()
     assert not h.group.earpiece.get_sensitive()
     assert not h.group.gain.get_sensitive()
+    for row in (h.group.repair, h.group.earpiece, h.group.gain):
+        assert row.get_subtitle().endswith("is not available on this system")
+        assert "imsd" not in row.get_subtitle()
+        assert "fp6-" not in row.get_subtitle()
 
 
 def test_backup_shows_status_and_starts_once():

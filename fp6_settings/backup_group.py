@@ -45,5 +45,5 @@ class BackupGroup(SettingGroup):
         self.now.set_subtitle(
             "Needs the home network or the tunnel to the backup server"
             if available
-            else "The backup service is not installed"
+            else "Backups are not available on this system"
         )
