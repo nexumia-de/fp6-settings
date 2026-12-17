@@ -3,7 +3,7 @@ type: Reference
 title: Design
 description: Accent colour and page layout of FP6 Settings.
 tags: [design, accent]
-generated: { by: claude-code/2.1.332, at: 2026-12-10T20:01:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-17T19:10:00Z }
 ---
 
 Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
@@ -20,7 +20,10 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   row with a leading icon for an action ("Repair VoLTE"); an action
   answers with a toast, because nothing else on the page changes.
 - **Changes** act at once (after the password) and are undone by
-  switching back; no confirmation dialogs.
+  switching back; no confirmation dialogs. A removal, which cannot be
+  switched back (a trusted Wi-Fi network), answers with a toast that
+  offers Undo; `SettingGroup.start(…, success=…, undo=…)` and
+  `toast(text, undo)` carry it.
 - **Unavailable** settings stay visible and insensitive with the reason
   in the subtitle.
 - Light and dark follow the system; Preferences offer Follow System,

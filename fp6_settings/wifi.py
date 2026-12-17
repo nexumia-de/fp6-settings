@@ -7,9 +7,12 @@ from dataclasses import dataclass, field
 TOOL = "/usr/local/sbin/fp6-trusted-wlan"
 # One NetworkManager connection UUID per line, written by TOOL.
 LIST = "/etc/fp6-trusted-wlan.conf"
-# In TOOL's usage text since it takes a UUID after add and remove; the
-# first version only knew the connected network.
+# In TOOL's usage text since it takes a UUID after remove; the first
+# version only knew the connected network.
 _TAKES_UUID = "[uuid]"
+# In TOOL's usage text if it also takes a UUID after add, so it can trust
+# a network that is not connected.
+_ADDS_UUID = "add [uuid]"
 
 
 @dataclass(frozen=True)
@@ -24,6 +27,8 @@ class State:
     available: bool = False
     # TOOL can remove a network that is not connected.
     takes_uuid: bool = False
+    # TOOL can trust a network that is not connected.
+    adds_uuid: bool = False
     # The Wi-Fi network connected right now.
     current: Network | None = None
     # In the order of the list.
@@ -35,6 +40,10 @@ class State:
 
     def removable(self, network):
         return self.takes_uuid or network == self.current
+
+    def addable(self, network):
+        """TOOL can trust `network` again right now."""
+        return self.adds_uuid or network == self.current
 
 
 def parse_list(text):
@@ -79,6 +88,7 @@ def load(host):
     return State(
         available=True,
         takes_uuid=_TAKES_UUID in usage.out + usage.err,
+        adds_uuid=_ADDS_UUID in usage.out + usage.err,
         current=network(active) if active else None,
         trusted=[network(uuid) for uuid in parse_list(host.read(LIST))],
     )
@@ -86,6 +96,15 @@ def load(host):
 
 def add_current(host):
     """Trust the connected network; asks for the root password."""
+    return host.run_as_root([TOOL, "add"])
+
+
+def add(host, state, network):
+    """Trust `network` again (Undo of remove); asks for the root
+    password. Without a UUID TOOL trusts the connected network, which
+    every version can; a UUID only goes to a version that takes one."""
+    if state.adds_uuid:
+        return host.run_as_root([TOOL, "add", network.uuid])
     return host.run_as_root([TOOL, "add"])
 
 

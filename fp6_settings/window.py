@@ -84,8 +84,12 @@ class Window(Adw.ApplicationWindow):
         self.connect("notify::is-active", lambda *_: self.is_active() and self.reload())
         self.reload()
 
-    def toast(self, text):
-        self._toasts.add_toast(Adw.Toast(title=text))
+    def toast(self, text, undo=None):
+        toast = Adw.Toast(title=text, use_markup=False)
+        if undo is not None:
+            toast.set_button_label("Undo")
+            toast.connect("button-clicked", lambda _: undo())
+        self._toasts.add_toast(toast)
 
     def reload(self):
         if self._loading:

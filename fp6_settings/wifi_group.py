@@ -73,13 +73,32 @@ class WifiGroup(SettingGroup):
             button.update_property(
                 [Gtk.AccessibleProperty.LABEL], [f"Stop trusting {network.name}"]
             )
-            button.connect(
-                "clicked",
-                lambda _: self.start(wifi.remove, self._state, network, failure=_FAILURE),
-            )
+            button.connect("clicked", lambda _: self._remove(network))
             row.add_suffix(button)
             self.remove_buttons[network.uuid] = button
         return row
+
+    def _remove(self, network):
+        """Stop trusting `network`; the toast offers Undo while the tool
+        can trust it again, else says when it can."""
+        state = self._state
+        if state.addable(network):
+            self.start(
+                wifi.remove,
+                state,
+                network,
+                failure=_FAILURE,
+                success=f"“{network.name}” removed",
+                undo=lambda: self.start(wifi.add, state, network, failure=_FAILURE),
+            )
+        else:
+            self.start(
+                wifi.remove,
+                state,
+                network,
+                failure=_FAILURE,
+                success=f"“{network.name}” removed; connect to it to trust it again",
+            )
 
     def _note(self, title, subtitle):
         return Adw.ActionRow(title=title, subtitle=subtitle, sensitive=False)

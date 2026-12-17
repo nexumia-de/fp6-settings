@@ -3,7 +3,7 @@ type: Reference
 title: Settings
 description: What each setting of FP6 Settings shows, which command and files it uses, and what was checked on the phone.
 tags: [wifi, firewall, sim, modem, push, unifiedpush]
-generated: { by: claude-code/2.1.332, at: 2026-12-10T20:01:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-17T19:10:00Z }
 ---
 
 # Trusted Wi-Fi
@@ -15,7 +15,7 @@ NetworkManager connections.
 
 | | |
 |---|---|
-| Command | `/usr/local/sbin/fp6-trusted-wlan add` (root): trust the connected network; `remove [uuid]` (root): stop trusting the connected network or the one with that connection UUID |
+| Command | `/usr/local/sbin/fp6-trusted-wlan add [uuid]` (root): trust the connected network or, if the usage text lists `add [uuid]`, the one with that UUID; `remove [uuid]` (root): stop trusting the connected network or the one with that connection UUID |
 | State | `/etc/fp6-trusted-wlan.conf` (one connection UUID per line, world-readable) |
 | Names | `nmcli -t -f DEVICE,TYPE,CON-UUID device status`, `nmcli -t -f UUID,NAME connection show` |
 
@@ -24,8 +24,16 @@ marked "Connected", each with a button that stops trusting it; below
 them a row that trusts the connected network (hidden when it already is
 trusted, insensitive without a Wi-Fi connection). A UUID whose
 connection was deleted is shown as "Deleted Network". A change acts
-after the password; there is no confirmation and no undo toast, because
-undoing would ask for the password again.
+after the password, without confirmation. Removing a network answers
+with the toast "“Office” removed" and **Undo**, which trusts it again
+(and asks for the password again): `fp6-trusted-wlan add <uuid>` when
+the usage text has `add [uuid]`, otherwise plain `add`, which is right
+only for the connected network. With a tool that takes a UUID after
+`remove` but not after `add`, removing a network that is not connected
+offers no Undo; the toast says "“Office” removed; connect to it to trust it again" (issue
+#6). Whether the installed tool takes a UUID after `add` was not
+checked on the phone; the app only passes one when the usage text says
+so.
 
 The first version of the command only knew the connected network. The
 app reads the usage text (`fp6-trusted-wlan --help` prints it and
