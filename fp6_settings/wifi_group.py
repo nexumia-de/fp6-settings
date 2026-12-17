@@ -1,10 +1,13 @@
 """The "Trusted Wi-Fi" group: the trusted networks, each with a button
-to stop trusting it, and a row that adds the connected network."""
+to stop trusting it, and a row that adds a network: one picked from the
+saved networks if the tool takes a UUID after add, else the connected
+one."""
 
 from gi.repository import Adw, Gtk
 
 from fp6_settings import wifi
 from fp6_settings.group import SettingGroup, button_row
+from fp6_settings.wifi_dialog import TrustDialog
 
 _FAILURE = "Could not change the trusted networks"
 
@@ -24,11 +27,10 @@ class WifiGroup(SettingGroup):
         self.rows = []
         # Buttons by the UUID of their network.
         self.remove_buttons = {}
+        # The open TrustDialog, for tests.
+        self.dialog = None
         self.add_row = button_row(
-            "Trust Connected Network",
-            "",
-            "list-add-symbolic",
-            lambda: self.start(wifi.add_current, failure=_FAILURE),
+            "Trust Connected Network", "", "list-add-symbolic", self._add_activated
         )
         self.add_row.set_use_markup(False)
         self.add(self.add_row)
@@ -52,10 +54,30 @@ class WifiGroup(SettingGroup):
             self.add(row)
         # Last, under the list it adds to.
         self.add(self.add_row)
+        if state.adds_uuid:
+            # Any saved network; hidden when every one is trusted.
+            self.add_row.set_title("Trust Network…")
+            self.add_row.set_visible(bool(state.untrusted))
+            self.add_row.set_sensitive(True)
+            self.add_row.set_subtitle("")
+            return
+        self.add_row.set_title("Trust Connected Network")
         can_add = state.current is not None and not state.current_trusted
         self.add_row.set_visible(state.available and not state.current_trusted)
         self.add_row.set_sensitive(can_add)
         self.add_row.set_subtitle(state.current.name if state.current else "Not connected to Wi-Fi")
+
+    def _add_activated(self):
+        state = self._state
+        if not state.adds_uuid:
+            self.start(wifi.add_current, failure=_FAILURE)
+            return
+        self.dialog = TrustDialog(
+            state.untrusted,
+            state.current,
+            lambda network: self.start(wifi.add, state, network, failure=_FAILURE),
+        )
+        self.dialog.present(self.get_root())
 
     def _network_row(self, state, network):
         row = Adw.ActionRow(

@@ -37,6 +37,7 @@ install_data(
   'fp6_settings/style.css',
   'fp6_settings/units.py',
   'fp6_settings/wifi.py',
+  'fp6_settings/wifi_dialog.py',
   'fp6_settings/wifi_group.py',
   'fp6_settings/window.py',
   install_dir: pkgdatadir / 'fp6_settings',

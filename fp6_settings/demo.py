@@ -11,11 +11,22 @@ from fp6_settings.host import HTTP_ERROR, NOT_FOUND, Result
 HOME = "11111111-1111-4111-8111-111111111111"
 OFFICE = "22222222-2222-4222-8222-222222222222"
 CAFE = "33333333-3333-4333-8333-333333333333"
+LIBRARY = "44444444-4444-4444-8444-444444444444"
+# A saved connection that is not Wi-Fi.
+VPN = "55555555-5555-4555-8555-555555555555"
 
 
 class DemoHost:
     def __init__(self):
-        self.names = {HOME: "Home", OFFICE: "Office", CAFE: "Café: Guests"}
+        self.names = {
+            HOME: "Home",
+            OFFICE: "Office",
+            CAFE: "Café: Guests",
+            LIBRARY: "Library",
+            VPN: "Work VPN",
+        }
+        # NetworkManager connection types other than Wi-Fi.
+        self.types = {VPN: "vpn"}
         self.trusted = [OFFICE]
         # UUID of the connected network, or None.
         self.active = HOME
@@ -145,7 +156,8 @@ class DemoHost:
             return Result(0, line + "lo:loopback:\n", "")
         if argv[0] == "nmcli":
             lines = [
-                f"{uuid}:{name.replace(':', chr(92) + ':')}" for uuid, name in self.names.items()
+                f"{uuid}:{self.types.get(uuid, wifi.WIFI_TYPE)}:{name.replace(':', chr(92) + ':')}"
+                for uuid, name in self.names.items()
             ]
             return Result(0, "\n".join(lines) + "\n", "")
         if argv[0] == wifi.TOOL:
