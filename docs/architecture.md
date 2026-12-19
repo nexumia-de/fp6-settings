@@ -24,6 +24,7 @@ app through an internal interface.
 | `wifi.py`, `sim.py` | One setting each, no GTK: parse functions, `load(host)` returning a `State`, and the change (`set_trusted`, `switch`). |
 | `units.py` | systemd units, system and user: `query` (loaded, active, activating, failed, enabled) and `change` with `systemctl`. |
 | `calls.py`, `backup.py`, `android.py`, `apps.py` | Settings that are units and files, same shape as `wifi.py`. |
+| `privacy.py`, `location.py` | Settings that are other programs' own state: NetworkManager's connection setting, the location portal's permission table (`flatpak permissions`), `fp6-fake-location`; changed as the user, no pkexec. |
 | `push.py`, `push_config.py` | The push distributor: state, server and apps from its D-Bus management interface (`busctl`), or from its config files when it does not run; the server change. |
 | `group.py` | `SettingGroup`: `show(state)` calls the subclass's `update`, `start(change, …)` runs a change in a worker (`phosh_toolkit.tasks`), toasts and asks for a reload; `values()` (an untitled group below), `repairs` (rows for Troubleshooting), `problem` (a `Problem` for the banner); row helpers. |
 | `*_group.py` | The `AdwPreferencesGroup` of a setting: rows and `update(state)`. |

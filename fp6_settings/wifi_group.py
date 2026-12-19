@@ -10,6 +10,10 @@ from fp6_settings.group import SettingGroup, button_row
 from fp6_settings.wifi_dialog import TrustDialog
 
 _FAILURE = "Could not change the trusted networks"
+_ACCEPTS = "SSH, KDE Connect, LocalSend and AusweisApp accept connections"
+_ONLY = " only on trusted Wi-Fi networks"
+# With wifi.FILTER installed.
+_QUIET = ", and other devices find the phone,"
 
 
 class WifiGroup(SettingGroup):
@@ -19,8 +23,7 @@ class WifiGroup(SettingGroup):
             toast,
             changed,
             title="Trusted Wi-Fi",
-            description="SSH, KDE Connect, LocalSend and AusweisApp accept "
-            "connections only on trusted Wi-Fi networks",
+            description=_ACCEPTS + _ONLY,
         )
         self._state = wifi.State()
         # Rows of the trusted networks, or the one row saying there are none.
@@ -37,6 +40,7 @@ class WifiGroup(SettingGroup):
 
     def update(self, state):
         self._state = state
+        self.set_description(_ACCEPTS + (_QUIET if state.quiet else "") + _ONLY)
         for row in self.rows:
             self.remove(row)
         self.remove(self.add_row)

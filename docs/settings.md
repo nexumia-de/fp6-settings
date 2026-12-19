@@ -49,6 +49,56 @@ changes nothing): without `[uuid]` in it, only the connected network
 gets a remove button, and the app never passes a UUID, which that
 version would ignore and remove the connected network instead.
 
+# Privacy
+
+What the connected Wi-Fi network and devices nearby learn about the
+phone. One setting, and three values that are only shown.
+
+| Row | Change | State |
+|---|---|---|
+| Send Device Name | `nmcli connection modify uuid <uuid> ipv4.dhcp-send-hostname yes\|no ipv6.dhcp-send-hostname yes\|no` (no password: NetworkManager lets the user change connections) | `nmcli -g ipv4.dhcp-send-hostname connection show uuid <uuid>`: `1`, `0`, or `-1` for NetworkManager's default, which is the last `ipv4.dhcp-send-hostname=` line of `NetworkManager --print-config`, else yes |
+| Wi-Fi Address | | `/sys/class/net/<device>/addr_assign_type`: `1` or `3` (random, or set by NetworkManager for this network) "A different one for each network"; `0` the phone's own |
+| Found by Other Devices | | `/etc/nftables.d/06_untrusted_out.nft` missing: "In every network"; else whether the connected network is in `/etc/fp6-trusted-wlan.conf` |
+| Bluetooth | | `bluetoothctl show` (`Powered`), `bluetoothctl devices Paired` (count only; names and addresses are not kept) |
+
+The switch is the connected network's own setting and acts when the
+phone next connects to it; insensitive without a Wi-Fi connection. A
+phone set up to send no name by default (a `[connection]` default in
+NetworkManager's configuration) shows it off until it is switched on
+for a network, e.g. so the router at home lists the phone by name.
+
+`06_untrusted_out.nft` is the outgoing counterpart of the Trusted Wi-Fi
+rules: outside trusted Wi-Fi and on mobile data the firewall drops what
+the phone sends to announce itself (KDE Connect, mDNS, LLMNR,
+LocalSend). The file belongs to the phone's setup; the app only looks
+whether it exists, and the Trusted Wi-Fi description then also says
+that other devices find the phone only there. It is not shown whether
+the firewall has loaded it (reading the rules needs root).
+
+Bluetooth has no setting here (Phosh has the switch); the row is a
+reminder that, unlike Wi-Fi, it uses one address everywhere.
+
+# Location
+
+| Row | Change | State |
+|---|---|---|
+| Fake Location | `~/.local/bin/fp6-fake-location on <stored arguments>` / `off` | user unit `fp6-fake-location.service` active; the arguments from `~/.config/fp6-fake-location/state` (`point LAT LON MIN MAX`, or `route SECONDS` with the points in `…/route`) |
+| one switch per app | `flatpak permission-set location location <app> <accuracy> 0` | `flatpak permissions location`: the location portal's table, accuracy `NONE` is off |
+
+The apps are those that asked for the position through the location
+portal (Flatpak apps, also the Android apps), by name from their desktop
+file; an app that was removed keeps its row under its id. Off writes
+`NONE`, so the portal answers for the app without asking again; on
+writes the accuracy the app had, or `EXACT` after `NONE` (what the
+portal's dialog grants). The row of programs outside Flatpak (empty app
+id) is not shown. Phosh's location switch still turns the position off
+for everything.
+
+The fake location switch only repeats the last `fp6-fake-location on`:
+a position is set in a terminal once, the switch is insensitive before
+that. On makes the tool switch the real sources off and restart the
+location service; apps using the position should be restarted.
+
 # SIM
 
 The modem uses one physical slot at a time. `fp6-sim` switches the slot,
@@ -225,3 +275,14 @@ and the app received `NewEndpoint` first with an empty address, then
 with one on the new server. An address that answers HTTP 404 or no ntfy
 health is refused. Not checked: the change with Nuntius on the owner's
 distributor.
+
+Privacy and Location (2026-12-20): both states read on the phone as the
+user (connected network, address kind, name setting, filter file,
+Bluetooth; twelve apps in the portal's table, the stored fake position).
+No change was made on the phone, so **not verified** there: the name
+switch on a real connection (`nmcli general permissions` says
+`settings.modify.system: yes`, so no password is expected), an app
+switch against the real portal table, and the fake location switch.
+The `nmcli` value spellings (`yes`/`no`, shown as `1`/`0`/`-1`) were
+checked with `nmcli --offline` (NetworkManager 1.58). Window checked at
+360×720 with `DemoHost` in a headless cage.

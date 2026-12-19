@@ -5,7 +5,7 @@ No GTK."""
 
 import json
 
-from fp6_settings import android, apps, backup, calls, push, sim, wifi
+from fp6_settings import android, apps, backup, calls, location, push, sim, wifi
 from fp6_settings.host import HTTP_ERROR, NOT_FOUND, Result
 
 HOME = "11111111-1111-4111-8111-111111111111"
@@ -31,7 +31,28 @@ class DemoHost:
         # UUID of the connected network, or None.
         self.active = HOME
         self.slot = 2
-        self.tools = {wifi.TOOL, sim.TOOL, calls.GAIN_TOOL}
+        self.tools = {wifi.TOOL, sim.TOOL, calls.GAIN_TOOL, location.FAKE_TOOL}
+        # The firewall also drops announcements outside trusted Wi-Fi.
+        self.quiet = True
+        # addr_assign_type of the Wi-Fi device: 3 set by NetworkManager.
+        self.assign = "3"
+        # NetworkManager's default, and the networks that say it themselves.
+        self.send_name_default = False
+        self.send_name = {}
+        # None: no Bluetooth controller.
+        self.bluetooth = True
+        self.paired = 2
+        # False: no flatpak command.
+        self.flatpak = True
+        # The location portal's table: accuracy by app id.
+        self.location = {
+            "org.example.Maps": "EXACT",
+            "org.example.Chat": "NONE",
+            "org.example.Weather": "CITY",
+        }
+        # What fp6-fake-location was last switched on with.
+        self.fake_state = "point 48.1 11.5 5 10\n"
+        self.user_calls = []
         self.gain = 1
         # Units by (name, user unit?): [active state, unit file state];
         # a unit not listed here does not exist.
@@ -44,6 +65,7 @@ class DemoHost:
             (apps.UPDATES, True): ["active", "enabled"],
             (apps.PORTAL, True): ["active", "static"],
             (push.SERVICE, True): ["active", "enabled"],
+            (location.FAKE_UNIT, True): ["inactive", "disabled"],
         }
         # The push distributor: status, provider, its URL, and the
         # registered apps as (token, service name, description).
@@ -54,7 +76,7 @@ class DemoHost:
             ["demo-token-1", "org.example.Chat", "Matrix: @alex:example.org"],
             ["demo-token-2", "org.example.Mail", ""],
         ]
-        self.app_names = {"org.example.Chat": "Chat"}
+        self.app_names = {"org.example.Chat": "Chat", "org.example.Maps": "Maps"}
         # ntfy servers that answer /v1/health.
         self.ntfy_servers = {url for url, _, _ in push.PRESETS} | {"https://push.example.org"}
         self.push_calls = []
@@ -83,6 +105,12 @@ class DemoHost:
             return f"{self.slot}\n"
         if path == calls.ENV:
             return f"# imsd\nGAIN={self.gain}\n"
+        if path == wifi.FILTER:
+            return "table inet filter {}\n" if self.quiet else None
+        if path == "/sys/class/net/wlan0/addr_assign_type":
+            return f"{self.assign}\n" if self.assign else None
+        if path == location.FAKE_STATE:
+            return self.fake_state
         return None
 
     def mtime(self, path):
@@ -148,9 +176,52 @@ class DemoHost:
         kind, data = answers[method]
         return Result(0, json.dumps({"type": kind, "data": [data]}), "")
 
+    def _nmcli_send_name(self, argv):
+        """The connection's own value: read with -g, set with modify."""
+        uuid = argv[argv.index("uuid") + 1]
+        if "modify" in argv:
+            self.user_calls.append(list(argv))
+            self.send_name[uuid] = argv[argv.index("ipv4.dhcp-send-hostname") + 1] == "yes"
+            return Result(0, "", "")
+        value = self.send_name.get(uuid)
+        return Result(0, "-1\n" if value is None else f"{int(value)}\n", "")
+
+    def _flatpak(self, argv):
+        if not self.flatpak:
+            return Result(NOT_FOUND, "", "flatpak: not found")
+        if argv[1] == "permission-set":
+            self.user_calls.append(list(argv))
+            self.location[argv[4]] = argv[5]
+            return Result(0, "", "")
+        rows = ["location\tlocation\t\tEXACT,1700000000\t0x00"]
+        rows += [f"location\tlocation\t{app}\t{acc},0\t0x00" for app, acc in self.location.items()]
+        return Result(0, "\n".join(rows) + "\n", "")
+
+    def _bluetoothctl(self, argv):
+        if self.bluetooth is None:
+            return Result(1, "No default controller available\n", "")
+        if argv[1] == "show":
+            powered = "yes" if self.bluetooth else "no"
+            return Result(0, f"Controller 00:00:5E:00:53:01 (public)\n\tPowered: {powered}\n", "")
+        lines = [f"Device 00:00:5E:00:53:{n + 16:02X} Demo {n}" for n in range(self.paired)]
+        return Result(0, "".join(f"{line}\n" for line in lines), "")
+
     def run(self, argv, timeout=20):
         if argv[0] == "busctl":
             return self._busctl(argv)
+        if argv[0] == "nmcli" and "uuid" in argv:
+            return self._nmcli_send_name(argv)
+        if argv[0] == "NetworkManager":
+            value = "" if self.send_name_default else "ipv4.dhcp-send-hostname=0\n"
+            return Result(0, f"[main]\ndhcp=internal\n\n[connection-privacy]\n{value}", "")
+        if argv[0] == "flatpak":
+            return self._flatpak(argv)
+        if argv[0] == "bluetoothctl":
+            return self._bluetoothctl(argv)
+        if argv[0] == location.FAKE_TOOL:
+            self.user_calls.append(list(argv))
+            self.units[(location.FAKE_UNIT, True)][0] = "active" if argv[1] == "on" else "inactive"
+            return Result(0, "", "")
         if argv[0] == "nmcli" and "device" in argv:
             line = f"wlan0:wifi:{self.active}\n" if self.active else "wlan0:wifi:\n"
             return Result(0, line + "lo:loopback:\n", "")

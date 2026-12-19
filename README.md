@@ -6,6 +6,11 @@ otherwise need a terminal, on one page:
 - **Trusted Wi-Fi**: the Wi-Fi networks the firewall trusts (SSH, KDE
   Connect, LocalSend and AusweisApp are reachable only on those); trust
   the connected network or stop trusting one.
+- **Privacy**: whether the connected Wi-Fi network is told the phone's
+  name, and what the network and devices nearby learn about the phone
+  (Wi-Fi address, announcements, Bluetooth).
+- **Location**: which apps may read the position, and a fake position
+  for all of them.
 - **SIM**: which of the two SIMs (eSIM or physical) the modem uses, and
   the mobile network it is on.
 - **Calls**: restart the VoLTE service when calls over 4G stopped
