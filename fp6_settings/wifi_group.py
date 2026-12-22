@@ -18,7 +18,7 @@ _QUIET = ", and other devices find the phone,"
 def _failure(_result, error):
     """The toast for a change that failed."""
     if isinstance(error, wifi.NotConnected):
-        return f"Connect to “{error}” and try again"
+        return f"First connect to “{error}”"
     return "Could not change trusted networks"
 
 

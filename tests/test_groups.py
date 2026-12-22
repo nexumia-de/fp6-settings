@@ -138,7 +138,7 @@ def test_wifi_undo_without_add_by_uuid_never_trusts_another_network(caplog):
     h.wait(2)
     assert h.host.root_calls == [[wifi.TOOL, "remove"]]
     assert titles(h.group) == ["No Trusted Networks"]
-    assert h.toasts[-1] == "Connect to “Home” and try again"
+    assert h.toasts[-1] == "First connect to “Home”"
     # Expected, not a bug: no traceback with the network's name.
     assert caplog.records == []
 
