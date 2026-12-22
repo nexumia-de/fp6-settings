@@ -36,7 +36,9 @@ class DemoHost:
         self.quiet = True
         # addr_assign_type of the Wi-Fi device: 3 set by NetworkManager.
         self.assign = "3"
-        # NetworkManager's default, and the networks that say it themselves.
+        self.address = "02:00:5e:00:53:01"
+        # NetworkManager's default, and by UUID the settings of the
+        # networks that say it themselves (True/False by property).
         self.send_name_default = False
         self.send_name = {}
         # None: no Bluetooth controller.
@@ -109,6 +111,8 @@ class DemoHost:
             return "table inet filter {}\n" if self.quiet else None
         if path == "/sys/class/net/wlan0/addr_assign_type":
             return f"{self.assign}\n" if self.assign else None
+        if path == "/sys/class/net/wlan0/address":
+            return f"{self.address}\n"
         if path == location.FAKE_STATE:
             return self.fake_state
         return None
@@ -177,14 +181,20 @@ class DemoHost:
         return Result(0, json.dumps({"type": kind, "data": [data]}), "")
 
     def _nmcli_send_name(self, argv):
-        """The connection's own value: read with -g, set with modify."""
+        """The connection's own values: read with -f, set with modify."""
         uuid = argv[argv.index("uuid") + 1]
         if "modify" in argv:
             self.user_calls.append(list(argv))
-            self.send_name[uuid] = argv[argv.index("ipv4.dhcp-send-hostname") + 1] == "yes"
+            settings = argv[argv.index("uuid") + 2 :]
+            own = {
+                key: value == "yes"
+                for key, value in zip(settings[::2], settings[1::2], strict=True)
+            }
+            self.send_name.setdefault(uuid, {}).update(own)
             return Result(0, "", "")
-        value = self.send_name.get(uuid)
-        return Result(0, "-1\n" if value is None else f"{int(value)}\n", "")
+        own = self.send_name.get(uuid, {})
+        fields = argv[argv.index("-f") + 1].split(",")
+        return Result(0, "".join(f"{key}:{int(own.get(key, -1))}\n" for key in fields), "")
 
     def _flatpak(self, argv):
         if not self.flatpak:
@@ -212,8 +222,9 @@ class DemoHost:
         if argv[0] == "nmcli" and "uuid" in argv:
             return self._nmcli_send_name(argv)
         if argv[0] == "NetworkManager":
-            value = "" if self.send_name_default else "ipv4.dhcp-send-hostname=0\n"
-            return Result(0, f"[main]\ndhcp=internal\n\n[connection-privacy]\n{value}", "")
+            keys = ("ipv4.dhcp-send-hostname", "ipv6.dhcp-send-hostname")
+            values = "" if self.send_name_default else "".join(f"{key}=0\n" for key in keys)
+            return Result(0, f"[main]\ndhcp=internal\n\n[connection-privacy]\n{values}", "")
         if argv[0] == "flatpak":
             return self._flatpak(argv)
         if argv[0] == "bluetoothctl":

@@ -1,28 +1,35 @@
 from fp6_settings import privacy, wifi
 from fp6_settings.demo import HOME, OFFICE, DemoHost
 
-
-def test_parse_wifi_gives_device_and_connection():
-    text = "qrtr0:gsm:aaa\nwlan0:wifi:bbb\nlo:loopback:\n"
-    assert privacy.parse_wifi(text) == ("wlan0", "bbb")
-    assert privacy.parse_wifi("wlan0:wifi:\n") == ("wlan0", None)
-    assert privacy.parse_wifi("lo:loopback:\n") == (None, None)
+V4 = "ipv4.dhcp-send-hostname"
+V6 = "ipv6.dhcp-send-hostname"
 
 
-def test_parse_default_send_takes_the_last_line():
-    assert privacy.parse_default_send("[main]\ndhcp=internal\n")
-    assert not privacy.parse_default_send("[connection]\nipv4.dhcp-send-hostname=0\n")
-    text = "[connection]\nipv4.dhcp-send-hostname=0\n[connection-b]\nipv4.dhcp-send-hostname = 1\n"
-    assert privacy.parse_default_send(text)
-    # Another key that only ends the same way.
-    assert privacy.parse_default_send("ipv6.dhcp-send-hostname=0\n")
+def test_parse_per_network_needs_a_made_up_address_set_by_software():
+    assert privacy.parse_per_network("3\n", "02:00:5e:00:53:01\n") is True
+    # Scanning used a random address, then the device's own was set again.
+    assert privacy.parse_per_network("3\n", "00:00:5e:00:53:01\n") is False
+    # Made up by the driver at boot, or the device's own.
+    assert privacy.parse_per_network("1\n", "02:00:5e:00:53:01\n") is False
+    assert privacy.parse_per_network("0\n", "02:00:5e:00:53:01\n") is False
+    for assign, address in ((None, "02:00:5e:00:53:01"), ("3", None), ("3", "")):
+        assert privacy.parse_per_network(assign, address) is None
 
 
-def test_parse_send_falls_back_to_the_default():
-    assert privacy.parse_send("1\n", False) and privacy.parse_send("yes", False)
-    assert not privacy.parse_send("0\n", True) and not privacy.parse_send("no", True)
-    assert privacy.parse_send("-1\n", True) and not privacy.parse_send("-1\n", False)
-    assert not privacy.parse_send("", False)
+def test_parse_sends_the_networks_own_value_wins():
+    config = f"[connection]\n{V4}=0\n{V6}=0\n"
+    assert not privacy.parse_sends(f"{V4}:-1\n{V6}:-1\n", config, "wlan0")
+    assert privacy.parse_sends(f"{V4}:1\n{V6}:1\n", config, "wlan0")
+    assert not privacy.parse_sends(f"{V4}:no\n{V6}:no\n", "", "wlan0")
+    # NetworkManager's own default.
+    assert privacy.parse_sends(f"{V4}:-1\n{V6}:-1\n", "", "wlan0")
+    assert privacy.parse_sends("", "", "wlan0")
+
+
+def test_parse_sends_is_true_if_only_one_protocol_tells():
+    assert privacy.parse_sends(f"{V4}:0\n{V6}:-1\n", "", "wlan0")
+    assert privacy.parse_sends(f"{V4}:-1\n{V6}:-1\n", f"[connection]\n{V4}=0\n", "wlan0")
+    assert privacy.parse_sends(f"{V4}:1\n{V6}:0\n", "", "wlan0")
 
 
 def test_parse_bluetooth():
@@ -35,7 +42,7 @@ def test_parse_bluetooth():
 def test_load_on_an_untrusted_network():
     state = privacy.load(DemoHost())
     assert state.network == wifi.Network(HOME, "Home")
-    assert state.random_address and state.quiet and not state.trusted
+    assert state.per_network_address and state.quiet and not state.trusted
     assert not state.sends_name
     assert state.bluetooth and state.paired == 2
 
@@ -43,21 +50,20 @@ def test_load_on_an_untrusted_network():
 def test_load_reads_the_networks_own_value_and_trust():
     host = DemoHost()
     host.active = OFFICE
-    host.send_name[OFFICE] = True
+    host.send_name[OFFICE] = {V4: True, V6: True}
     host.assign = "0"
     state = privacy.load(host)
-    assert state.trusted and state.sends_name and state.random_address is False
+    assert state.trusted and state.sends_name and state.per_network_address is False
 
 
 def test_load_without_wifi_filter_and_bluetooth():
     host = DemoHost()
     host.active = None
     host.quiet = False
-    host.assign = None
     host.bluetooth = None
     state = privacy.load(host)
     assert state.network is None and not state.quiet
-    assert state.random_address is None and state.bluetooth is None and state.paired == 0
+    assert state.per_network_address is None and state.bluetooth is None and state.paired == 0
 
 
 def test_set_send_name_changes_the_connection():

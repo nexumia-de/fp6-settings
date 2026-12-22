@@ -67,14 +67,20 @@ def parse_list(text):
     return [line.strip() for line in (text or "").splitlines() if line.strip()]
 
 
-def parse_active(text):
-    """UUID of the first connected Wi-Fi device in the output of
-    `nmcli -t -f DEVICE,TYPE,CON-UUID device status`, or None."""
+def parse_device(text):
+    """(device, connection UUID) of the first connected Wi-Fi device in
+    the output of `nmcli -t -f DEVICE,TYPE,CON-UUID device status`, or
+    (None, None)."""
     for line in text.splitlines():
         fields = line.split(":")
         if len(fields) == 3 and fields[1] == "wifi" and fields[2]:
-            return fields[2]
-    return None
+            return fields[0], fields[2]
+    return None, None
+
+
+def parse_active(text):
+    """The UUID of parse_device, or None."""
+    return parse_device(text)[1]
 
 
 def parse_connections(text):

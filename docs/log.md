@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-22
+* **Update**: [Settings](settings.md#privacy) (review of pull request #18): Send Device Name also reads the IPv6 property and takes NetworkManager's default from the section it really uses; Wi-Fi Address no longer calls the phone's own address random after a scan; an app switched off and on again in Location keeps its accuracy. New `nm_config.py` ([Architecture](architecture.md)). 111 tests, screenshots at 360×720 and 1000×700 in demo mode; nothing run on the phone.
+
 ## 2026-12-20
 * **Update**: [Settings](settings.md#privacy): new groups Privacy (Send Device Name for the connected network; shown: Wi-Fi address kind, whether other devices find the phone here, Bluetooth) and Location (fake location switch, one switch per app in the location portal's table). Trusted Wi-Fi's description also names the outgoing filter when `/etc/nftables.d/06_untrusted_out.nft` exists. From the owner's anonymity audit of the phone (2026-12-19): the per-network MAC was undone by the name in DHCP and by announcements on every network. [Architecture](architecture.md): `privacy.py`, `location.py`; both change other programs' own state as the user. 107 tests; states read on the phone, no change made there.
 

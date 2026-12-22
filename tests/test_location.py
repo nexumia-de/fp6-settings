@@ -31,18 +31,20 @@ def test_load_lists_apps_by_name():
     ]
 
 
-def test_set_allowed_keeps_the_accuracy_an_app_had():
+def test_set_allowed_writes_the_portals_table():
     host = DemoHost()
     apps = {app.id: app for app in location.load(host).apps}
-    location.set_allowed(host, apps["org.example.Weather"], True)
     location.set_allowed(host, apps["org.example.Chat"], True)
+    location.set_allowed(host, apps["org.example.Chat"], True, "CITY")
     location.set_allowed(host, apps["org.example.Maps"], False)
-    assert [call[4:] for call in host.user_calls] == [
-        ["org.example.Weather", "CITY", "0"],
-        ["org.example.Chat", "EXACT", "0"],
-        ["org.example.Maps", "NONE", "0"],
+    assert host.user_calls == [
+        ["flatpak", "permission-set", "location", "location", app, accuracy, "0"]
+        for app, accuracy in (
+            ("org.example.Chat", "EXACT"),
+            ("org.example.Chat", "CITY"),
+            ("org.example.Maps", "NONE"),
+        )
     ]
-    assert host.user_calls[0][:4] == ["flatpak", "permission-set", "location", "location"]
     assert not {a.id: a for a in location.load(host).apps}["org.example.Maps"].allowed
 
 

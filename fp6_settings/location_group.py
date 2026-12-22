@@ -16,10 +16,13 @@ class LocationGroup(SettingGroup):
             toast,
             changed,
             title="Location",
-            description="Apps that asked for the position; an app switched off here "
-            "is not asked again",
+            description="Apps that asked for the position; a change applies the next "
+            "time an app asks for it",
         )
         self._state = location.State()
+        # Last accuracy other than none by app id: the table forgets it
+        # when an app is switched off, and on must not grant more.
+        self._granted = {}
         self.fake = switch_row(
             "Fake Location",
             "",
@@ -52,6 +55,7 @@ class LocationGroup(SettingGroup):
             self.remove(row)
         self.rows = []
         self.app_rows = {}
+        self._granted.update({app.id: app.accuracy for app in state.apps if app.allowed})
         for app in state.apps:
             row = Adw.SwitchRow(title=app.name, use_markup=False, active=app.allowed)
             row.connect("notify::active", self._on_app, app)
@@ -67,7 +71,8 @@ class LocationGroup(SettingGroup):
             self.add(row)
 
     def _on_app(self, row, _, app):
-        self.start(location.set_allowed, app, row.get_active(), failure=_APP_FAILURE)
+        accuracy = self._granted.get(app.id, location.EXACT)
+        self.start(location.set_allowed, app, row.get_active(), accuracy, failure=_APP_FAILURE)
 
     def _note(self, title, subtitle):
         return Adw.ActionRow(title=title, subtitle=subtitle, sensitive=False)

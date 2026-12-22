@@ -47,7 +47,7 @@ def test_privacy_rows_on_a_trusted_network_and_without_the_filter():
     host.assign = "0"
     host.paired = 1
     h = Harness(PrivacyGroup, privacy, host)
-    assert h.group.address.get_subtitle().startswith("The phone's own address")
+    assert h.group.address.get_subtitle() == "The same one in every network"
     assert h.group.visible.get_subtitle() == "Yes, this network is trusted"
     assert "1 paired device;" in h.group.bluetooth.get_subtitle()
     host.quiet = False
@@ -61,6 +61,7 @@ def test_privacy_without_wifi_and_bluetooth():
     host.bluetooth = None
     h = Harness(PrivacyGroup, privacy, host)
     assert not h.group.name.get_sensitive() and not h.group.name.get_active()
+    assert h.group.address.get_subtitle() == "Not connected to Wi-Fi"
     assert h.group.name.get_subtitle() == "Not connected to Wi-Fi"
     assert h.group.visible.get_subtitle() == "Only in trusted Wi-Fi networks"
     assert h.group.bluetooth.get_subtitle() == "Not available"
@@ -73,7 +74,7 @@ def test_privacy_switch_sets_the_connected_network():
     h = Harness(PrivacyGroup, privacy)
     h.group.name.set_active(True)
     h.wait()
-    assert h.host.send_name == {HOME: True}
+    assert set(h.host.send_name) == {HOME} and all(h.host.send_name[HOME].values())
     assert h.group.name.get_active() and h.toasts == []
 
 
@@ -108,6 +109,16 @@ def test_location_app_switch_denies_and_allows():
     h.wait(2)
     assert h.host.location["org.example.Chat"] == "EXACT"
     assert h.toasts == []
+
+
+def test_location_app_switched_off_and_on_keeps_its_accuracy():
+    h = Harness(LocationGroup, location)
+    h.group.app_rows["org.example.Weather"].set_active(False)
+    h.wait()
+    assert h.host.location["org.example.Weather"] == "NONE"
+    h.group.app_rows["org.example.Weather"].set_active(True)
+    h.wait(2)
+    assert h.host.location["org.example.Weather"] == "CITY"
 
 
 def test_location_fake_switch_and_missing_position():

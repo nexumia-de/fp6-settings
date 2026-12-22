@@ -56,8 +56,8 @@ phone. One setting, and three values that are only shown.
 
 | Row | Change | State |
 |---|---|---|
-| Send Device Name | `nmcli connection modify uuid <uuid> ipv4.dhcp-send-hostname yes\|no ipv6.dhcp-send-hostname yes\|no` (no password: NetworkManager lets the user change connections) | `nmcli -g ipv4.dhcp-send-hostname connection show uuid <uuid>`: `1`, `0`, or `-1` for NetworkManager's default, which is the last `ipv4.dhcp-send-hostname=` line of `NetworkManager --print-config`, else yes |
-| Wi-Fi Address | | `/sys/class/net/<device>/addr_assign_type`: `1` or `3` (random, or set by NetworkManager for this network) "A different one for each network"; `0` the phone's own |
+| Send Device Name | `nmcli connection modify uuid <uuid> ipv4.dhcp-send-hostname yes\|no ipv6.dhcp-send-hostname yes\|no` (no password: NetworkManager lets the user change connections) | both properties from `nmcli -t -f … connection show uuid <uuid>`: `1`, `0`, or `-1` for the default in `NetworkManager --print-config`, else yes. On if either protocol sends the name |
+| Wi-Fi Address | | `/sys/class/net/<device>/addr_assign_type` is `3` (set by software) and `…/address` has the "locally administered" bit: "A different one for each network"; else "The same one in every network" |
 | Found by Other Devices | | `/etc/nftables.d/06_untrusted_out.nft` missing: "In every network"; else whether the connected network is in `/etc/fp6-trusted-wlan.conf` |
 | Bluetooth | | `bluetoothctl show` (`Powered`), `bluetoothctl devices Paired` (count only; names and addresses are not kept) |
 
@@ -66,6 +66,19 @@ phone next connects to it; insensitive without a Wi-Fi connection. A
 phone set up to send no name by default (a `[connection]` default in
 NetworkManager's configuration) shows it off until it is switched on
 for a network, e.g. so the router at home lists the phone by name.
+
+Defaults (`nm_config.py`): the first `[connection-…]` section that has
+the property and whose `match-device` fits the Wi-Fi device counts, and
+`[connection]` last, although `--print-config` prints it first
+(NetworkManager 1.52, `src/core/nm-config-data.c`; print order checked
+with 1.46). `match-device` by `mac:`, `driver:` and the like, and
+`stop-match`, are not understood; such a section is skipped.
+
+`addr_assign_type` `3` alone does not mean a random address: with its
+defaults NetworkManager scans with a random one and then sets the
+phone's own again. `1` is an address the driver made up at boot, the
+same in every network. A fixed `cloned-mac-address` with the locally
+administered bit is not told apart from a random one.
 
 `06_untrusted_out.nft` is the outgoing counterpart of the Trusted Wi-Fi
 rules: outside trusted Wi-Fi and on mobile data the firewall drops what
@@ -89,8 +102,11 @@ The apps are those that asked for the position through the location
 portal (Flatpak apps, also the Android apps), by name from their desktop
 file; an app that was removed keeps its row under its id. Off writes
 `NONE`, so the portal answers for the app without asking again; on
-writes the accuracy the app had, or `EXACT` after `NONE` (what the
-portal's dialog grants). The row of programs outside Flatpak (empty app
+writes the accuracy the app had before it was switched off in this
+window, else `EXACT` (what the portal's dialog grants). The portal looks
+at the table only when an app starts a location session
+(xdg-desktop-portal 1.20.0, `src/location.c`): an app that is getting
+the position keeps getting it until it is restarted. The row of programs outside Flatpak (empty app
 id) is not shown. Phosh's location switch still turns the position off
 for everything.
 
@@ -285,4 +301,7 @@ switch on a real connection (`nmcli general permissions` says
 switch against the real portal table, and the fake location switch.
 The `nmcli` value spellings (`yes`/`no`, shown as `1`/`0`/`-1`) were
 checked with `nmcli --offline` (NetworkManager 1.58). Window checked at
-360×720 with `DemoHost` in a headless cage.
+360×720 with `DemoHost` in a headless cage. Changed in review on
+2026-12-22 and not run on the phone since: reading both name properties
+with `nmcli -t -f`, the order of NetworkManager's sections, and the
+locally administered bit of the Wi-Fi address.

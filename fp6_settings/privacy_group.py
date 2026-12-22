@@ -9,11 +9,13 @@ from fp6_settings.group import SettingGroup, switch_row
 
 
 def address_text(state):
-    if state.random_address is None:
+    if state.network is None:
+        return "Not connected to Wi-Fi"
+    if state.per_network_address is None:
         return "Not known"
-    if state.random_address:
+    if state.per_network_address:
         return "A different one for each network"
-    return "The phone's own address, the same in every network"
+    return "The same one in every network"
 
 
 def visible_text(state):
@@ -75,7 +77,7 @@ class PrivacyGroup(SettingGroup):
         self.name.set_active(connected and state.sends_name)
         self.name.set_sensitive(connected)
         self.name.set_subtitle(
-            "Tells this network the phone's name the next time it connects"
+            "Tells this network the phone's name, from the next connection on"
             if connected
             else "Not connected to Wi-Fi"
         )

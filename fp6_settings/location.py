@@ -18,6 +18,8 @@ FAKE_UNIT = "fp6-fake-location.service"
 
 _TABLE = ["location", "location"]
 DENIED = "NONE"
+# What the portal's dialog grants.
+EXACT = "EXACT"
 
 
 @dataclass(frozen=True)
@@ -80,11 +82,11 @@ def load(host):
     )
 
 
-def set_allowed(host, app, on):
-    """Let the app read the position, or not. The portal's own table:
-    the app is not asked again. An app that was denied gets the exact
-    position, as if allowed in the portal's dialog."""
-    accuracy = (app.accuracy if app.allowed else "EXACT") if on else DENIED
+def set_allowed(host, app, on, accuracy=EXACT):
+    """Let the app read the position with this accuracy, or not. The
+    portal's own table: it answers from it without asking the user, and
+    looks only when an app starts asking for the position."""
+    accuracy = accuracy if on else DENIED
     return host.run(["flatpak", "permission-set", *_TABLE, app.id, accuracy, "0"])
 
 

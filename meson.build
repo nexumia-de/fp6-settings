@@ -29,6 +29,7 @@ install_data(
   'fp6_settings/location.py',
   'fp6_settings/location_group.py',
   'fp6_settings/main.py',
+  'fp6_settings/nm_config.py',
   'fp6_settings/preferences.py',
   'fp6_settings/privacy.py',
   'fp6_settings/privacy_group.py',
