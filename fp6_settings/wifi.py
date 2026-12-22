@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 TOOL = "/usr/local/sbin/fp6-trusted-wlan"
 # One NetworkManager connection UUID per line, written by TOOL.
 LIST = "/etc/fp6-trusted-wlan.conf"
+# Present when the firewall also drops what the phone sends to announce
+# itself (KDE Connect, mDNS, LLMNR, LocalSend) outside trusted Wi-Fi.
+FILTER = "/etc/nftables.d/06_untrusted_out.nft"
 # In TOOL's usage text since it takes a UUID after remove; the first
 # version only knew the connected network.
 _TAKES_UUID = "[uuid]"
@@ -35,6 +38,8 @@ class State:
     current: Network | None = None
     # In the order of the list.
     trusted: list[Network] = field(default_factory=list)
+    # FILTER is installed.
+    quiet: bool = False
     # Every saved Wi-Fi connection, in nmcli's order.
     saved: list[Network] = field(default_factory=list)
 
@@ -62,14 +67,20 @@ def parse_list(text):
     return [line.strip() for line in (text or "").splitlines() if line.strip()]
 
 
-def parse_active(text):
-    """UUID of the first connected Wi-Fi device in the output of
-    `nmcli -t -f DEVICE,TYPE,CON-UUID device status`, or None."""
+def parse_device(text):
+    """(device, connection UUID) of the first connected Wi-Fi device in
+    the output of `nmcli -t -f DEVICE,TYPE,CON-UUID device status`, or
+    (None, None)."""
     for line in text.splitlines():
         fields = line.split(":")
         if len(fields) == 3 and fields[1] == "wifi" and fields[2]:
-            return fields[2]
-    return None
+            return fields[0], fields[2]
+    return None, None
+
+
+def parse_active(text):
+    """The UUID of parse_device, or None."""
+    return parse_device(text)[1]
 
 
 def parse_connections(text):
@@ -108,6 +119,7 @@ def load(host):
         current=network(active) if active else None,
         trusted=[network(uuid) for uuid in parse_list(host.read(LIST))],
         saved=[Network(uuid, name) for uuid, kind, name in connections if kind == WIFI_TYPE],
+        quiet=host.read(FILTER) is not None,
     )
 
 

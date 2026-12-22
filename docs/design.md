@@ -12,7 +12,8 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   set in `fp6_settings/style.css` and used in the icon. Chosen as a
   neutral "system" colour; no other nexumia app uses it.
 - **Layout**: one scrolling `AdwPreferencesPage` with one group per
-  area (Trusted Wi-Fi, SIM, Calls, Push, Backup, Android, Apps) and a
+  area (Trusted Wi-Fi, Privacy, Location, SIM, Calls, Push, Backup,
+  Android, Apps) and a
   Troubleshooting group at the end; a group or row description says
   what the setting does or what a change costs. One kind of row per
   boxed list (P2): an area's settings in its titled group, its
