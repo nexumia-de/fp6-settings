@@ -86,7 +86,7 @@ def test_calls_failed_gain_goes_back():
     h.group.gain.set_selected(4)
     h.wait()
     assert h.group.gain.get_selected() == 0
-    assert h.toasts == ["Could not change the microphone gain"]
+    assert h.toasts == ["Could not change microphone gain"]
     assert len(h.host.root_calls) == 1
 
 

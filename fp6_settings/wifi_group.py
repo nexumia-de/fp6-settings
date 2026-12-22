@@ -19,7 +19,7 @@ def _failure(_result, error):
     """The toast for a change that failed."""
     if isinstance(error, wifi.NotConnected):
         return f"Connect to “{error}” and try again"
-    return "Could not change the trusted networks"
+    return "Could not change trusted networks"
 
 
 class WifiGroup(SettingGroup):
@@ -112,7 +112,8 @@ class WifiGroup(SettingGroup):
 
     def _remove(self, network):
         """Stop trusting `network`; the toast offers Undo while the tool
-        can trust it again, else says when it can."""
+        can trust it again, else says when it can, without the name: a
+        toast is one line, about 35 characters at 360 px."""
         state = self._state
         if state.addable(network):
             self.start(
@@ -120,7 +121,7 @@ class WifiGroup(SettingGroup):
                 state,
                 network,
                 failure=_failure,
-                success=f"“{network.name}” removed",
+                success=f"Removed “{network.name}”",
                 undo=lambda: self.start(wifi.add, state, network, failure=_failure),
             )
         else:
@@ -129,7 +130,7 @@ class WifiGroup(SettingGroup):
                 state,
                 network,
                 failure=_failure,
-                success=f"“{network.name}” removed; connect to it to trust it again",
+                success="Removed; connect to trust it again",
             )
 
     def _note(self, title, subtitle):

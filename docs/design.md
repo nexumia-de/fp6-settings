@@ -3,7 +3,7 @@ type: Reference
 title: Design
 description: Accent colour and page layout of FP6 Settings.
 tags: [design, accent]
-generated: { by: claude-code/2.1.332, at: 2026-12-17T19:30:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-22T21:55:00Z }
 ---
 
 Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
@@ -42,7 +42,10 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   description (Microphone Gain).
 - **Texts** say the effect, never a service or package name (the
   document portal, imsd, Waydroid); a toast never shows a command's
-  error output, which goes to the log. Single-sentence descriptions and
+  error output, which goes to the log. A toast is one line and is cut
+  off at the end: at 360 px about 35 characters fit (266 px), beside
+  Undo about 25 (192 px), so a fixed text stays below that and a name
+  comes last or is left out ("Removed “Office”"). Single-sentence descriptions and
   subtitles end without a period.
 - **Changes** act at once (after the password) and are undone by
   switching back; no confirmation dialogs. A removal, which cannot be

@@ -3,7 +3,7 @@ type: Reference
 title: Settings
 description: What each setting of FP6 Settings shows, which command and files it uses, and what was checked on the phone.
 tags: [wifi, firewall, sim, modem, push, unifiedpush]
-generated: { by: claude-code/2.1.332, at: 2026-12-22T19:40:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-22T21:55:00Z }
 ---
 
 # Trusted Wi-Fi
@@ -33,13 +33,14 @@ the connected network already is trusted, insensitive without a Wi-Fi
 connection). A UUID whose
 connection was deleted is shown as "Deleted Network". A change acts
 after the password, without confirmation. Removing a network answers
-with the toast "“Office” removed" and **Undo**, which trusts it again
+with the toast "Removed “Office”" and **Undo**, which trusts it again
 (and asks for the password again): `fp6-trusted-wlan add <uuid>` when
 the usage text has `add [uuid]`, otherwise plain `add`, which is right
 only for the connected network. With a tool that takes a UUID after
 `remove` but not after `add`, removing a network that is not connected
-offers no Undo; the toast says "“Office” removed; connect to it to trust it again" (issue
-#6). Plain `add` and `remove` act on whatever network is connected, so
+offers no Undo; the toast says "Removed; connect to trust it again",
+without the name, which would not fit at 360 px (issues #6, #20).
+Plain `add` and `remove` act on whatever network is connected, so
 the app asks `nmcli` again right before it runs them: after a change of
 network, `remove` gets the UUID if the tool takes one; otherwise nothing
 runs and a toast says "Connect to “Home” and try again" (not logged, so
@@ -196,7 +197,7 @@ restart of the portal brings it back.
 The texts in the window say the effect, not these services (design
 rule P6, issue #7): "Android Running", "Repair App Start" with "Helps
 when installed apps do not start", toasts such as "Calls repaired" and
-"Could not change where call audio goes". A failed server change shows
+"Could not change the call audio". A failed server change shows
 push's own sentence when the app found the reason ("This is not an ntfy
 server", "The server cannot be reached", …); anything else, such as
 busctl's stderr, goes to the log and the toast says "Could not change

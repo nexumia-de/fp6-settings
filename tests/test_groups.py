@@ -85,7 +85,7 @@ def test_wifi_remove_button_stops_trusting_that_network():
     assert h.host.root_calls == [[wifi.TOOL, "remove", OFFICE]]
     assert titles(h.group) == ["No Trusted Networks"]
     assert h.group.remove_buttons == {}
-    assert h.toasts == ["“Office” removed"]
+    assert h.toasts == ["Removed “Office”"]
 
 
 def test_wifi_undo_trusts_a_removed_network_that_is_not_connected():
@@ -150,7 +150,7 @@ def test_wifi_without_add_by_uuid_says_when_a_network_can_be_trusted_again():
     h.group.remove_buttons[OFFICE].emit("clicked")
     h.wait()
     assert h.host.root_calls == [[wifi.TOOL, "remove", OFFICE]]
-    assert h.toasts == ["“Office” removed; connect to it to trust it again"]
+    assert h.toasts == ["Removed; connect to trust it again"]
     assert h.undo is None
 
 
@@ -181,7 +181,7 @@ def test_wifi_failure_shows_a_message():
     trust(h)
     h.wait()
     assert titles(h.group) == ["Office"]
-    assert h.toasts == ["Could not change the trusted networks"]
+    assert h.toasts == ["Could not change trusted networks"]
 
 
 def test_wifi_keeps_the_list_while_a_change_runs():

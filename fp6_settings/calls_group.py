@@ -32,7 +32,7 @@ class CallsGroup(SettingGroup):
             "Earpiece for Calls",
             "",
             lambda on: self.start(
-                calls.set_earpiece, on, failure="Could not change where call audio goes"
+                calls.set_earpiece, on, failure="Could not change the call audio"
             ),
         )
         self.add(self.earpiece)
@@ -45,7 +45,7 @@ class CallsGroup(SettingGroup):
             lambda row, _: self.start(
                 calls.set_gain,
                 calls.GAINS[row.get_selected()],
-                failure="Could not change the microphone gain",
+                failure="Could not change microphone gain",
             ),
         )
         self.add(self.gain)
