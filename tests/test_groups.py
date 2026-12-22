@@ -98,6 +98,21 @@ def test_wifi_undo_trusts_a_removed_network_that_is_not_connected():
     assert titles(h.group) == ["Office"]
 
 
+@pytest.mark.parametrize("active", [HOME, CAFE])
+def test_wifi_undo_of_the_connected_network_names_it_when_the_tool_can(active):
+    host = DemoHost()
+    host.trusted = [HOME]
+    h = Harness(WifiGroup, wifi, host)
+    h.group.remove_buttons[HOME].emit("clicked")
+    h.wait()
+    # Still connected, or on another network by the time Undo is tapped.
+    host.active = active
+    h.undo()
+    h.wait(2)
+    assert h.host.root_calls == [[wifi.TOOL, "remove"], [wifi.TOOL, "add", HOME]]
+    assert host.trusted == [HOME]
+
+
 def test_wifi_undo_with_the_first_tool_version_trusts_the_connected_network():
     host = DemoHost()
     host.takes_uuid = False
@@ -109,6 +124,23 @@ def test_wifi_undo_with_the_first_tool_version_trusts_the_connected_network():
     h.wait(2)
     assert h.host.root_calls == [[wifi.TOOL, "remove"], [wifi.TOOL, "add"]]
     assert titles(h.group) == ["Home"]
+
+
+def test_wifi_undo_without_add_by_uuid_never_trusts_another_network(caplog):
+    host = connected_only_host()
+    host.trusted = [HOME]
+    h = Harness(WifiGroup, wifi, host)
+    h.group.remove_buttons[HOME].emit("clicked")
+    h.wait()
+    # The phone joins another network while the toast is shown.
+    host.active = CAFE
+    h.undo()
+    h.wait(2)
+    assert h.host.root_calls == [[wifi.TOOL, "remove"]]
+    assert titles(h.group) == ["No Trusted Networks"]
+    assert h.toasts[-1] == "Connect to “Home” and try again"
+    # Expected, not a bug: no traceback with the network's name.
+    assert caplog.records == []
 
 
 def test_wifi_without_add_by_uuid_says_when_a_network_can_be_trusted_again():

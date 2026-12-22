@@ -20,6 +20,14 @@ _ADDS_UUID = "add [uuid]"
 WIFI_TYPE = "802-11-wireless"
 
 
+class NotConnected(Exception):
+    """TOOL can change the named network only while it is connected."""
+
+    # An expected failure: phosh_toolkit.tasks logs only errors without a
+    # kind, and the network's name stays out of the log.
+    kind = "not-connected"
+
+
 @dataclass(frozen=True)
 class Network:
     uuid: str
@@ -96,14 +104,18 @@ def parse_connections(text):
     return connections
 
 
+def _active(host):
+    """The UUID of the network connected right now, or None."""
+    status = host.run(["nmcli", "-t", "-f", "DEVICE,TYPE,CON-UUID", "device", "status"])
+    return parse_active(status.out)
+
+
 def load(host):
     if not host.executable(TOOL):
         return State()
     # An unknown argument prints the usage and changes nothing.
     usage = host.run([TOOL, "--help"])
-    active = parse_active(
-        host.run(["nmcli", "-t", "-f", "DEVICE,TYPE,CON-UUID", "device", "status"]).out
-    )
+    active = _active(host)
     connections = parse_connections(
         host.run(["nmcli", "-t", "-f", "UUID,TYPE,NAME", "connection", "show"]).out
     )
@@ -123,23 +135,28 @@ def load(host):
     )
 
 
-def add_current(host):
-    """Trust the connected network; asks for the root password."""
-    return host.run_as_root([TOOL, "add"])
+def _connected(host, network):
+    """`network` is the connected one now, not when the state was read: an
+    Undo toast or a row can be older than the connection."""
+    return _active(host) == network.uuid
 
 
 def add(host, state, network):
     """Trust `network` (a saved one, or again as Undo of remove); asks
-    for the root password. Without a UUID TOOL trusts the connected network, which
-    every version can; a UUID only goes to a version that takes one."""
+    for the root password. A UUID only goes to a version that takes one;
+    without it TOOL trusts whatever is connected, so `network` must be."""
     if state.adds_uuid:
         return host.run_as_root([TOOL, "add", network.uuid])
+    if not _connected(host, network):
+        raise NotConnected(network.name)
     return host.run_as_root([TOOL, "add"])
 
 
 def remove(host, state, network):
     """Stop trusting `network`; asks for the root password. Without a
     UUID TOOL removes the connected network, which every version can."""
-    if network == state.current:
+    if _connected(host, network):
         return host.run_as_root([TOOL, "remove"])
+    if not state.takes_uuid:
+        raise NotConnected(network.name)
     return host.run_as_root([TOOL, "remove", network.uuid])

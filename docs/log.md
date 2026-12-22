@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-22
+* **Fix**: [Settings](settings.md#trusted-wi-fi) (found while preparing the device check of issue #16): with a tool that takes no UUID after `add`, Undo after the phone had joined another network trusted that other network. The app now checks the connection right before a plain `add` or `remove`. Undo of the connected network with a tool that lists `add [uuid]` is tested too. Review of pull request #19: the refusal no longer writes a traceback with the network's name to the log. 116 tests, screenshots of the toast at 360×720 and 1000×700 in demo mode (a longer text was cut off); the check on the phone is still open (issue #16).
 * **Update**: [Settings](settings.md#privacy) (review of pull request #18): Send Device Name also reads the IPv6 property and takes NetworkManager's default from the section it really uses; Wi-Fi Address no longer calls the phone's own address random after a scan; an app switched off and on again in Location keeps its accuracy. New `nm_config.py` ([Architecture](architecture.md)). 111 tests, screenshots at 360×720 and 1000×700 in demo mode; nothing run on the phone.
 
 ## 2026-12-20

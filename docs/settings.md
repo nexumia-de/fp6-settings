@@ -3,7 +3,7 @@ type: Reference
 title: Settings
 description: What each setting of FP6 Settings shows, which command and files it uses, and what was checked on the phone.
 tags: [wifi, firewall, sim, modem, push, unifiedpush]
-generated: { by: claude-code/2.1.332, at: 2026-12-17T19:45:00Z }
+generated: { by: claude-code/2.1.332, at: 2026-12-22T19:40:00Z }
 ---
 
 # Trusted Wi-Fi
@@ -39,9 +39,14 @@ the usage text has `add [uuid]`, otherwise plain `add`, which is right
 only for the connected network. With a tool that takes a UUID after
 `remove` but not after `add`, removing a network that is not connected
 offers no Undo; the toast says "“Office” removed; connect to it to trust it again" (issue
-#6). Whether the installed tool takes a UUID after `add` was not
-checked on the phone (issue #16); the app only passes one when the usage text says
-so.
+#6). Plain `add` and `remove` act on whatever network is connected, so
+the app asks `nmcli` again right before it runs them: after a change of
+network, `remove` gets the UUID if the tool takes one; otherwise nothing
+runs and a toast says "Connect to “Home” and try again" (not logged, so
+the name stays out of the journal). A change of network while the
+password dialog is open is not noticed. Whether the installed tool takes
+a UUID after `add` was not checked on the phone (issue #16); the app
+only passes one when the usage text says so.
 
 The first version of the command only knew the connected network. The
 app reads the usage text (`fp6-trusted-wlan --help` prints it and

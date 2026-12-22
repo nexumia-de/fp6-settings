@@ -1,3 +1,5 @@
+import pytest
+
 from fp6_settings import wifi
 from fp6_settings.demo import CAFE, HOME, LIBRARY, OFFICE, DemoHost
 
@@ -48,9 +50,11 @@ def test_load_without_wifi_and_without_tool():
     assert wifi.load(host) == wifi.State()
 
 
-def test_add_current_and_remove_run_the_tool_as_root():
+def test_add_and_remove_run_the_tool_as_root():
     host = DemoHost()
-    assert wifi.add_current(host).ok
+    host.adds_uuid = False
+    state = wifi.load(host)
+    assert wifi.add(host, state, state.current).ok
     state = wifi.load(host)
     assert state.current_trusted
     # The connected network without a UUID, another one with it.
@@ -110,3 +114,26 @@ def test_untrusted_without_add_by_uuid_is_the_connected_network_only():
     assert wifi.load(host).untrusted == [wifi.Network(HOME, "Home")]
     host.active = None
     assert wifi.load(host).untrusted == []
+
+
+def test_first_tool_version_does_not_change_another_network_than_the_shown_one():
+    host = DemoHost()
+    host.takes_uuid = False
+    host.trusted = [HOME, CAFE]
+    state = wifi.load(host)
+    # The phone changes the network after the state was read.
+    host.active = CAFE
+    for change in (wifi.add, wifi.remove):
+        with pytest.raises(wifi.NotConnected):
+            change(host, state, state.current)
+    assert host.root_calls == [] and host.trusted == [HOME, CAFE]
+
+
+def test_remove_uses_the_uuid_when_the_network_is_no_longer_connected():
+    host = DemoHost()
+    host.trusted = [HOME, CAFE]
+    state = wifi.load(host)
+    host.active = CAFE
+    assert wifi.remove(host, state, state.current).ok
+    assert host.root_calls == [[wifi.TOOL, "remove", HOME]]
+    assert host.trusted == [CAFE]
