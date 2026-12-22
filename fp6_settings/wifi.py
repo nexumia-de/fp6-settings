@@ -23,6 +23,10 @@ WIFI_TYPE = "802-11-wireless"
 class NotConnected(Exception):
     """TOOL can change the named network only while it is connected."""
 
+    # An expected failure: phosh_toolkit.tasks logs only errors without a
+    # kind, and the network's name stays out of the log.
+    kind = "not-connected"
+
 
 @dataclass(frozen=True)
 class Network:
@@ -100,14 +104,18 @@ def parse_connections(text):
     return connections
 
 
+def _active(host):
+    """The UUID of the network connected right now, or None."""
+    status = host.run(["nmcli", "-t", "-f", "DEVICE,TYPE,CON-UUID", "device", "status"])
+    return parse_active(status.out)
+
+
 def load(host):
     if not host.executable(TOOL):
         return State()
     # An unknown argument prints the usage and changes nothing.
     usage = host.run([TOOL, "--help"])
-    active = parse_active(
-        host.run(["nmcli", "-t", "-f", "DEVICE,TYPE,CON-UUID", "device", "status"]).out
-    )
+    active = _active(host)
     connections = parse_connections(
         host.run(["nmcli", "-t", "-f", "UUID,TYPE,NAME", "connection", "show"]).out
     )
@@ -130,8 +138,7 @@ def load(host):
 def _connected(host, network):
     """`network` is the connected one now, not when the state was read: an
     Undo toast or a row can be older than the connection."""
-    status = host.run(["nmcli", "-t", "-f", "DEVICE,TYPE,CON-UUID", "device", "status"])
-    return parse_active(status.out) == network.uuid
+    return _active(host) == network.uuid
 
 
 def add(host, state, network):

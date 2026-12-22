@@ -126,7 +126,7 @@ def test_wifi_undo_with_the_first_tool_version_trusts_the_connected_network():
     assert titles(h.group) == ["Home"]
 
 
-def test_wifi_undo_without_add_by_uuid_never_trusts_another_network():
+def test_wifi_undo_without_add_by_uuid_never_trusts_another_network(caplog):
     host = connected_only_host()
     host.trusted = [HOME]
     h = Harness(WifiGroup, wifi, host)
@@ -139,6 +139,8 @@ def test_wifi_undo_without_add_by_uuid_never_trusts_another_network():
     assert h.host.root_calls == [[wifi.TOOL, "remove"]]
     assert titles(h.group) == ["No Trusted Networks"]
     assert h.toasts[-1] == "Connect to “Home” and try again"
+    # Expected, not a bug: no traceback with the network's name.
+    assert caplog.records == []
 
 
 def test_wifi_without_add_by_uuid_says_when_a_network_can_be_trusted_again():

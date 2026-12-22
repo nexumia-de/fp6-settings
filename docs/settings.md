@@ -42,10 +42,11 @@ offers no Undo; the toast says "“Office” removed; connect to it to trust it 
 #6). Plain `add` and `remove` act on whatever network is connected, so
 the app asks `nmcli` again right before it runs them: after a change of
 network, `remove` gets the UUID if the tool takes one; otherwise nothing
-runs and a toast says "Connect to “Home” and try again". A change of network while the password dialog is open is not
-noticed. Whether the installed tool takes a UUID after `add` was not
-checked on the phone (issue #16); the app only passes one when the usage text says
-so.
+runs and a toast says "Connect to “Home” and try again" (not logged, so
+the name stays out of the journal). A change of network while the
+password dialog is open is not noticed. Whether the installed tool takes
+a UUID after `add` was not checked on the phone (issue #16); the app
+only passes one when the usage text says so.
 
 The first version of the command only knew the connected network. The
 app reads the usage text (`fp6-trusted-wlan --help` prints it and
