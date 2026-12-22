@@ -11,9 +11,7 @@ class AppsGroup(SettingGroup):
         self.updates = switch_row(
             "Daily App Updates",
             "",
-            lambda on: self.start(
-                apps.set_updates, on, failure="Could not change the daily app updates"
-            ),
+            lambda on: self.start(apps.set_updates, on, failure="Could not change daily updates"),
         )
         self.add(self.updates)
         self.portal = button_row(
