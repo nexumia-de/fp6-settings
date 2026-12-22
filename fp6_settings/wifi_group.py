@@ -9,11 +9,17 @@ from fp6_settings import wifi
 from fp6_settings.group import SettingGroup, button_row
 from fp6_settings.wifi_dialog import TrustDialog
 
-_FAILURE = "Could not change the trusted networks"
 _ACCEPTS = "SSH, KDE Connect, LocalSend and AusweisApp accept connections"
 _ONLY = " only on trusted Wi-Fi networks"
 # With wifi.FILTER installed.
 _QUIET = ", and other devices find the phone,"
+
+
+def _failure(_result, error):
+    """The toast for a change that failed."""
+    if isinstance(error, wifi.NotConnected):
+        return f"Connect to “{error}” and try again"
+    return "Could not change the trusted networks"
 
 
 class WifiGroup(SettingGroup):
@@ -74,12 +80,12 @@ class WifiGroup(SettingGroup):
     def _add_activated(self):
         state = self._state
         if not state.adds_uuid:
-            self.start(wifi.add_current, failure=_FAILURE)
+            self.start(wifi.add, state, state.current, failure=_failure)
             return
         self.dialog = TrustDialog(
             state.untrusted,
             state.current,
-            lambda network: self.start(wifi.add, state, network, failure=_FAILURE),
+            lambda network: self.start(wifi.add, state, network, failure=_failure),
         )
         self.dialog.present(self.get_root())
 
@@ -113,16 +119,16 @@ class WifiGroup(SettingGroup):
                 wifi.remove,
                 state,
                 network,
-                failure=_FAILURE,
+                failure=_failure,
                 success=f"“{network.name}” removed",
-                undo=lambda: self.start(wifi.add, state, network, failure=_FAILURE),
+                undo=lambda: self.start(wifi.add, state, network, failure=_failure),
             )
         else:
             self.start(
                 wifi.remove,
                 state,
                 network,
-                failure=_FAILURE,
+                failure=_failure,
                 success=f"“{network.name}” removed; connect to it to trust it again",
             )
 
