@@ -72,8 +72,11 @@ pytest):
 scripts/check.sh
 ```
 
-It installs missing apt packages. Without apt, as on the phone, install
-them yourself; the app and its tests then open on the session's display.
+It installs missing apt packages and runs the app and its tests through
+the toolkit's `toolkit/scripts/test-session.sh`, with their own session
+bus, virtual display and runtime directory, apart from a desktop session
+you work in. Without apt, as on the phone, install the packages
+yourself; the app and its tests then open on the session's display.
 
 Knowledge base: [docs/index.md](docs/index.md).
 
