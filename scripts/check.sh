@@ -42,9 +42,9 @@ run_tests() {
     # PyGObject comes from apt and belongs to the distribution's Python;
     # the cloud hosts point python3 at another one.
     python=/usr/bin/$(sed -n 's/^default-version = //p' /usr/share/python3/debian_defaults)
-    # Never on the phone: the temporary session's document portal would
-    # unmount the real one (AGENTS.md).
-    session=(dbus-run-session -- xvfb-run -a)
+    # Own bus, display and runtime directory, away from a real session's
+    # document portal. Not on the phone, where that is untried (AGENTS.md).
+    session=(toolkit/scripts/test-session.sh)
   fi
   export PHOSH_TOOLKIT_TEST_KEYRING=memory
 

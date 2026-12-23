@@ -27,7 +27,8 @@ the phone's own admin commands and services (`fp6-trusted-wlan`,
   the temporary session starts its own document portal, which unmounts
   the real `/run/user/<uid>/doc` when it exits, and Flatpak apps stop
   starting (2026-12-10). Use the session bus and `FP6_SETTINGS_DEMO=1`;
-  CI runners may use `dbus-run-session`.
+  elsewhere `scripts/check.sh` uses `toolkit/scripts/test-session.sh`,
+  never `dbus-run-session` alone.
 - Adding a setting: [architecture](docs/architecture.md#adding-a-setting).
 - Checks: `scripts/check.sh` (`test`, `lint` or both, what CI runs; it
   knows the phone's rule above), and `reuse lint`, which CI does not run.
