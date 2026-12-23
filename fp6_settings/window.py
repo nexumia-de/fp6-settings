@@ -7,7 +7,7 @@ becomes the active window again and after every change."""
 from dataclasses import dataclass
 
 from gi.repository import Adw, Gio, Gtk
-from phosh_toolkit import tasks
+from phosh_toolkit import closing, tasks
 
 from fp6_settings import NAME, android, apps, backup, calls, location, privacy, push, sim, wifi
 from fp6_settings.android_group import AndroidGroup
@@ -101,6 +101,8 @@ class Window(Adw.ApplicationWindow):
         view.add_top_bar(header)
         view.add_top_bar(self.banner)
         self.set_content(view)
+        # Closed dialogs are freed (phosh-toolkit docs/closed-pages.md).
+        closing.Closer("fp6_settings").follow(self)
 
         # Back from the Wi-Fi settings or another app: the network or
         # the SIM may have changed.
