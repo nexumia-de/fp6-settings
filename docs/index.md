@@ -6,8 +6,9 @@ okf_version: "0.2"
 
 [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
 (OKF v0.2): one file per concept, YAML frontmatter, plain markdown
-links. Change history is in [log.md](log.md). Shared knowledge (UI
-rules, design, feedback) is in phosh-toolkit's `docs/`.
+links. Change history: one file per entry in [log.d/](log.d/), entries
+until 2026-12-22 in [log.md](log.md). Shared knowledge (UI rules, design,
+feedback) is in phosh-toolkit's `docs/`.
 
 # Concepts
 

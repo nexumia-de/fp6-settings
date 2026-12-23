@@ -64,9 +64,16 @@ Run from the source tree, with invented data instead of the phone's:
 FP6_SETTINGS_DEMO=1 PYTHONPATH=toolkit/lib python3 -m fp6_settings
 ```
 
+Before every push, the tests and the lint that CI runs (`test` or `lint`
+as argument runs one of them, further arguments after `test` go to
+pytest):
+
 ```sh
-python3 -m pytest
+scripts/check.sh
 ```
+
+It installs missing apt packages. Without apt, as on the phone, install
+them yourself; the app and its tests then open on the session's display.
 
 Knowledge base: [docs/index.md](docs/index.md).
 
