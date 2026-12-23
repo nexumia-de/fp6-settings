@@ -3,8 +3,8 @@
 testpaths = ["tests"]
 pythonpath = [".", "toolkit/lib"]
 
-# Lint and format; pinned in requirements-dev.txt, run by the "lint" job
-# in tests.yml.
+# Lint and format; pinned in requirements-dev.txt, run by
+# "scripts/check.sh lint", the "lint" job in tests.yml.
 [tool.ruff]
 line-length = 100
 target-version = "py312"

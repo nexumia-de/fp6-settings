@@ -4,6 +4,8 @@ __pycache__/
 .ruff_cache/
 # meson
 _build/
+# Checkout of phosh-toolkit's examples/check.sh (here: the submodule toolkit/)
+/.phosh-toolkit/
 # Screenshots
 /shot.png
 /wide.png

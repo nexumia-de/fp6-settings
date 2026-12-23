@@ -29,5 +29,5 @@ the phone's own admin commands and services (`fp6-trusted-wlan`,
   starting (2026-12-10). Use the session bus and `FP6_SETTINGS_DEMO=1`;
   CI runners may use `dbus-run-session`.
 - Adding a setting: [architecture](docs/architecture.md#adding-a-setting).
-- Checks: `python3 -m pytest` (needs a display for the widget tests),
-  `ruff check .`, `ruff format --check .`, `reuse lint`.
+- Checks: `scripts/check.sh` (`test`, `lint` or both, what CI runs; it
+  knows the phone's rule above), and `reuse lint`, which CI does not run.
