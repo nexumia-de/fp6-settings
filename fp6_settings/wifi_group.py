@@ -36,8 +36,6 @@ class WifiGroup(SettingGroup):
         self.rows = []
         # Buttons by the UUID of their network.
         self.remove_buttons = {}
-        # The open TrustDialog, for tests.
-        self.dialog = None
         self.add_row = button_row(
             "Trust Connected Network", "", "list-add-symbolic", self._add_activated
         )
@@ -82,12 +80,13 @@ class WifiGroup(SettingGroup):
         if not state.adds_uuid:
             self.start(wifi.add, state, state.current, failure=_failure)
             return
-        self.dialog = TrustDialog(
-            state.untrusted,
-            state.current,
-            lambda network: self.start(wifi.add, state, network, failure=_failure),
+        self.open_dialog(
+            TrustDialog(
+                state.untrusted,
+                state.current,
+                lambda network: self.start(wifi.add, state, network, failure=_failure),
+            )
         )
-        self.dialog.present(self.get_root())
 
     def _network_row(self, state, network):
         row = Adw.ActionRow(

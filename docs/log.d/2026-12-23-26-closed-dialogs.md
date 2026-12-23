@@ -1,0 +1,2 @@
+* **Fix**: [Architecture](../architecture.md#closed-dialogs) (issue #26): the push server and Trust Network dialogs are freed when they close, through the toolkit's `closing.Closer` and `SettingGroup.open_dialog()`; each group also held its last dialog. Preferences, About and Report a Problem were freed already. Tested with demo data on GTK 4.14 and libadwaita 1.5 in Xvfb; not measured on the phone.
+* **Update**: the `toolkit/` submodule is at `v0.22.0` (`9d6051d`, was `v0.20.0`), the first tag with `closing`. No call changed.

@@ -59,7 +59,6 @@ class PushGroup(SettingGroup):
             self.restart_service,
         )
         self.repairs.append(self.restart)
-        self.dialog = None
 
     def update(self, state):
         self._state = state
@@ -122,8 +121,7 @@ class PushGroup(SettingGroup):
     def open_server_dialog(self):
         if not self.server.get_sensitive():
             return None
-        self.dialog = ServerDialog(self._state.url.rstrip("/"), self.change_server)
-        self.dialog.present(self.get_root())
+        self.open_dialog(ServerDialog(self._state.url.rstrip("/"), self.change_server))
         return self.dialog
 
     def change_server(self, text):

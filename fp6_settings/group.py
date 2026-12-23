@@ -44,6 +44,20 @@ class SettingGroup(Adw.PreferencesGroup):
         self.others = []
         # A Problem shown in the window's banner, or None; set by update().
         self.problem = None
+        # The open dialog of this group, or None.
+        self.dialog = None
+
+    def open_dialog(self, dialog):
+        """Show `dialog` over the window and hold it only while it is
+        open, so that it can be freed (window.py, Closer)."""
+
+        def closed(dialog):
+            if self.dialog is dialog:
+                self.dialog = None
+
+        self.dialog = dialog
+        dialog.connect("closed", closed)
+        dialog.present(self.get_root())
 
     def values(self):
         """A new untitled group for read-only values below this one."""

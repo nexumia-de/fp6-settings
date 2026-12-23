@@ -3,7 +3,7 @@ type: Reference
 title: Architecture
 description: How FP6 Settings shows and changes settings through the phone's own commands: host layer, pkexec, demo mode, reload, and how to add a setting.
 tags: [architecture, polkit, testing]
-generated: { by: claude-code/2.1.332, at: 2026-12-17T19:45:00Z }
+generated: { by: claude-code/2.1.357, at: 2026-12-23T16:10:00Z }
 ---
 
 # Principle
@@ -27,10 +27,10 @@ app through an internal interface.
 | `privacy.py`, `location.py` | Settings that are other programs' own state: NetworkManager's connection setting, the location portal's permission table (`flatpak permissions`), `fp6-fake-location`; changed as the user, no pkexec. |
 | `nm_config.py` | Defaults for connections from `NetworkManager --print-config`: order of the sections, `match-device`. |
 | `push.py`, `push_config.py` | The push distributor: state, server and apps from its D-Bus management interface (`busctl`), or from its config files when it does not run; the server change. |
-| `group.py` | `SettingGroup`: `show(state)` calls the subclass's `update`, `start(change, …)` runs a change in a worker (`phosh_toolkit.tasks`), toasts and asks for a reload; `values()` (an untitled group below), `repairs` (rows for Troubleshooting), `problem` (a `Problem` for the banner); row helpers. |
+| `group.py` | `SettingGroup`: `show(state)` calls the subclass's `update`, `start(change, …)` runs a change in a worker (`phosh_toolkit.tasks`), toasts and asks for a reload; `values()` (an untitled group below), `repairs` (rows for Troubleshooting), `problem` (a `Problem` for the banner), `open_dialog(dialog)` (shows it and lets go of it when it closes); row helpers. |
 | `*_group.py` | The `AdwPreferencesGroup` of a setting: rows and `update(state)`. |
 | `*_dialog.py` | An `AdwAlertDialog` a group opens: `push_server_dialog.py` (push server), `wifi_dialog.py` (pick a saved Wi-Fi network to trust). |
-| `window.py` | One scrolling page with the groups listed in `SETTINGS` (and their `parts`), the Troubleshooting group and the banner with the first problem; loads all states in a worker. |
+| `window.py` | One scrolling page with the groups listed in `SETTINGS` (and their `parts`), the Troubleshooting group and the banner with the first problem; loads all states in a worker; frees closed dialogs ([below](#closed-dialogs)). |
 | `preferences.py` | The app's own preferences (style), `phosh_toolkit.settings.JsonStore`. |
 | `main.py` | `Adw.Application`: actions, About, Report a Problem (`phosh_toolkit.feedback`). |
 
@@ -61,6 +61,21 @@ after every change. A reload asked for while one runs is repeated once
 afterwards. While a change runs, its group is insensitive and ignores
 reloads until the command has ended (the password dialog makes the
 window inactive and active again).
+
+# Closed dialogs
+
+A closed dialog would stay in memory until the app quits, because its
+rows' handlers refer to it
+([closed pages](https://github.com/nexumia-de/phosh-toolkit/blob/main/docs/closed-pages.md)).
+The window's `closing.Closer` empties the app's dialogs once they are
+closed, and a group opens its dialog with `open_dialog()`, which holds
+it only while it is open. A new dialog gets a line in
+`tests/test_closed_dialogs_ui.py`.
+
+No late answer touches a dialog: changes and reloads end in the groups
+and the window, and a dialog hands over the address or network before it
+is emptied. One that waits for an answer while it is open asks
+`closing.closed(self)` first.
 
 # Demo mode
 
