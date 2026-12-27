@@ -1,0 +1,6 @@
+# Release automation: changelog fragments and the release pull request
+# (phosh-toolkit docs/releases.md). No screenshots: the toolkit takes
+# them from a built Flatpak, and this app is not one
+# (docs/decisions/native-install.md).
+metainfo = "data/de.nexumia.Fp6Settings.metainfo.xml"
+version-files = ["meson.build", "fp6_settings/__init__.py"]

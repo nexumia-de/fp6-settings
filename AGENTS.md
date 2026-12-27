@@ -11,8 +11,9 @@ the phone's own admin commands and services (`fp6-trusted-wlan`,
   (working name, not yet chosen by the owner), package `fp6_settings`.
 - **Not a Flatpak**: the app runs host commands and `pkexec`; it is
   installed with meson
-  ([decision](docs/decisions/native-install.md)). The toolkit's Flatpak,
-  release and update workflows do not apply; `phosh_toolkit` comes from
+  ([decision](docs/decisions/native-install.md)). The toolkit's Flatpak
+  and update workflows do not apply; its release workflow does, without
+  screenshots ([install](docs/install.md#releases)); `phosh_toolkit` comes from
   the submodule `toolkit/` at a toolkit tag.
 - The logic stays in the phone's commands. A setting here only shows
   their state and runs them; never reimplement what a command does

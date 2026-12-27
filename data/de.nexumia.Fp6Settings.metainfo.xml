@@ -38,4 +38,5 @@
     <control>keyboard</control>
     <control>touch</control>
   </supports>
+  <releases/>
 </component>

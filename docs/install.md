@@ -1,7 +1,7 @@
 ---
 type: Playbook
 title: Install
-description: Install FP6 Settings for one user or system-wide, add the polkit actions, and what is not set up yet.
+description: Install FP6 Settings for one user or system-wide, add the polkit actions, how releases are made and what is not set up yet.
 tags: [install, meson, polkit]
 generated: { by: claude-code/2.1.332, at: 2026-12-10T20:01:00Z }
 ---
@@ -51,10 +51,24 @@ sudo install -m 755 host/fp6-call-gain /usr/local/sbin/fp6-call-gain
 
 Without it the row "Microphone Gain" is insensitive.
 
+# Releases
+
+`.github/workflows/release.yml` uses the toolkit's release workflow
+([releases](../../phosh-toolkit/docs/releases.md)) with `release.toml`:
+the check *Changelog* on pull requests, a release pull request on
+Mondays or by hand (*Actions → Release → Run workflow*) that collects
+`changelog.d/` into the metainfo's `<release>` and sets the version in
+`meson.build` and `fp6_settings/__init__.py`, and the tag `v<version>`
+when it is merged. The workflow's own job *GitHub release* then
+publishes the tag with the notes of the metainfo, because no Flatpak
+workflow does. There are no screenshots and no built files: the toolkit
+takes screenshots from a built Flatpak, and the app is installed from
+the source. The release pull request and the tag need the secret
+`PUBLISH_TOKEN` (contents and pull requests, read and write, on this
+repository). Until the first release the version is 0.0.0.
+
 # Not set up yet
 
 - A package (apk in `nexumia-de/aports`) that installs the app and the
   polkit actions and updates with the system.
-- The toolkit's release workflow (changelog fragments into the metainfo,
-  tags); the fragments in `changelog.d/` wait for it.
 - `main` is not protected by a ruleset.

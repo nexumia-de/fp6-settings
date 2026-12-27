@@ -31,7 +31,9 @@ exception only. A Flatpak also cannot install polkit actions.
   with another app's copy.
 - Of the toolkit, the app uses the agent rules, the shared package
   (feedback, style, tasks, settings, release notes, test helpers) and
-  the metadata rules; not the Flatpak, release and update workflows.
+  the metadata rules, and since 2026-12-27 the release workflow without
+  screenshots ([install](../install.md#releases)); not the Flatpak and
+  update workflows.
 
 # Consequences
 
