@@ -5,7 +5,7 @@ try:
     from fp6_settings.config import APP_ID
 except ImportError:  # run from the source tree, config.py is not built
     APP_ID = "de.nexumia.Fp6Settings"
-VERSION = "0.1.0"
+VERSION = "0.0.0"
 NAME = "FP6 Settings"
 REPO = "nexumia-de/fp6-settings"
 REPO_URL = f"https://github.com/{REPO}"

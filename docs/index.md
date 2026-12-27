@@ -14,7 +14,7 @@ feedback) is in phosh-toolkit's `docs/`.
 
 * [Architecture](architecture.md) - Front end over the phone's commands: host layer, pkexec, demo mode, reload, and how to add a setting.
 * [Settings](settings.md) - What each setting shows (Trusted Wi-Fi, Privacy, Location, SIM, Calls, Push, Backup, Android, Apps), which command, unit and files it uses and what was checked.
-* [Install](install.md) - Install for one user or system-wide, the polkit actions, and what is not set up yet (packaging, release workflow).
+* [Install](install.md) - Install for one user or system-wide, the polkit actions, how releases are made, and what is not set up yet (packaging).
 * [Design](design.md) - Accent colour and the page layout.
 * [Dependencies](dependencies.md) - What the app needs at run time and the pinned toolkit tag.
 
