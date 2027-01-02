@@ -35,9 +35,14 @@ class Harness:
         return self.group.dialog
 
     def answer(self, label):
-        """Press the dialog's button `label` and wait until it is gone."""
+        """Press the dialog's button `label`; for an answer that changes
+        something, wait until the change has begun. Not until the dialog
+        is gone: without a window it closes on some systems only later
+        (that it is let go of is tests/test_closed_dialogs_ui.py's)."""
+        before = self.changes
         button(self.group.dialog, label).emit("clicked")
-        run_until(lambda: self.group.dialog is None)
+        if label != "Cancel":
+            run_until(lambda: not self.group.get_sensitive() or self.changes > before)
 
 
 def button(widget, label):
