@@ -45,13 +45,14 @@ class Phone:
         flatpak = bin_ / "flatpak"
         flatpak.write_text(FLATPAK)
         flatpak.chmod(0o755)
-        for tool in ("cat", "mkdir", "mv"):
+        for tool in ("cat", "mkdir", "mv", "rm", "rmdir", "sleep"):
             (tools / tool).symlink_to(shutil.which(tool))
         self.config = tmp_path / "config"
         self.env = {
             "PATH": f"{bin_}:{tools}",
             "HOME": str(tmp_path / "home"),
             "XDG_CONFIG_HOME": str(self.config),
+            "XDG_RUNTIME_DIR": str(self.fake),
             "FAKE": str(self.fake),
             # The script must not depend on the user's language.
             "LANG": "de_DE.UTF-8",
@@ -83,14 +84,19 @@ class Phone:
     def running(self, *apps):
         (self.fake / "ps").write_text("".join(f"{app}\n" for app in apps))
 
-    def run(self, *args, env=None):
-        return subprocess.run(
+    def start(self, *args, env=None):
+        return subprocess.Popen(
             [self.sh, str(SCRIPT), *args],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             env=env or self.env,
-            check=False,
         )
+
+    def run(self, *args, env=None):
+        process = self.start(*args, env=env)
+        out, err = process.communicate()
+        return subprocess.CompletedProcess(process.args, process.returncode, out, err)
 
     def ok(self, *args):
         done = self.run(*args)
@@ -203,6 +209,57 @@ def test_remove_takes_one_grant_also_a_kept_one_in_use(phone):
     assert phone.unexported == ["bbbb2222"]
 
 
+def test_a_removed_grant_is_not_kept_when_it_is_picked_again(phone):
+    phone.ok("keep", "aaaa1111")
+    phone.ok("keep", "dddd_444")
+    phone.ok("remove", "dddd_444")
+    assert phone.keep.read_text() == f"org.example.Photos\t{PHOTO}\n"
+    # The same folder under a new id.
+    phone.documents(("eeee5555", ["org.example.Notes", "org.example.Editor"], NOTES))
+    assert [row[2] for row in rows(phone.ok("list"))] == ["0", "0"]
+    # A grant that was not kept leaves the file alone, and makes none.
+    phone.keep.unlink()
+    phone.ok("remove", "eeee5555")
+    assert not phone.keep.exists()
+
+
+def test_a_removal_that_fails_leaves_the_grant_kept(phone):
+    phone.ok("keep", "bbbb2222")
+    (phone.fake / "failing").write_text("bbbb2222\n")
+    assert phone.run("remove", "bbbb2222").returncode == 1
+    assert phone.keep.read_text() == f"org.example.Player\t{MUSIC}\n"
+
+
+def test_keeping_side_by_side_loses_no_line(phone):
+    ids = [f"grant{n}" for n in range(8)]
+    phone.documents(*((i, ["org.example.Photos"], f"/home/demo/{i}") for i in ids))
+    started = [phone.start("keep", i) for i in ids]
+    for process in started:
+        out, err = process.communicate()
+        assert process.returncode == 0, err
+    assert sorted(phone.keep.read_text().splitlines()) == [
+        f"org.example.Photos\t/home/demo/{i}" for i in ids
+    ]
+    assert [path.name for path in phone.keep.parent.iterdir()] == ["keep"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every file")
+def test_a_keep_file_that_cannot_be_read_stops_everything(phone):
+    phone.ok("keep", "aaaa1111")
+    phone.keep.chmod(0)
+    for args in (["clean"], ["clean", "--dry-run"], ["list"], ["remove", "bbbb2222"]):
+        done = phone.run(*args)
+        assert done.returncode == 1 and done.stdout == ""
+        assert "cannot read" in done.stderr
+    phone.keep.chmod(0o600)
+    phone.keep.unlink()
+    # Not a file at all.
+    phone.keep.mkdir()
+    done = phone.run("clean")
+    assert done.returncode == 1 and "cannot read" in done.stderr
+    assert phone.unexported == []
+
+
 def test_unknown_and_odd_ids_reach_no_flatpak_command(phone):
     for verb in ("remove", "keep", "unkeep"):
         assert phone.run(verb, "zzzz9999").returncode == 1
@@ -257,6 +314,45 @@ def test_a_path_with_a_tab_or_a_line_break_is_left_out(phone):
     assert rows(done.stdout) == [["dddd_444", "", "0", "0", "/home/demo/Fine"]]
     assert phone.ok("clean") == "dddd_444\nremoved 1\n"
     assert phone.unexported == ["dddd_444"]
+
+
+@pytest.mark.parametrize("forged_first", [True, False])
+def test_a_line_break_followed_by_a_line_like_a_real_grant(phone, forged_first):
+    # "Two\n<id of Notes>\t<app>\t/home/demo/x" is open to two apps, one
+    # of them running: its further app must not go to the forged line,
+    # or the folder would be taken from the running app.
+    forged = (
+        "aaaa1111\torg.example.Photos\t/home/demo/Two\n"
+        "bbbb2222\torg.example.Photos\t/home/demo/x\n"
+        "\torg.example.Player\t\n"
+    )
+    real = "bbbb2222\torg.example.Notes\t/home/demo/Notes\n"
+    first = "cccc3333\t\t/home/demo/First\n"
+    last = "dddd_444\t\t/home/demo/Last\n"
+    phone.raw(
+        first + (forged + real if forged_first else real + forged) + last,
+        ["aaaa1111", "bbbb2222", "cccc3333", "dddd_444"],
+    )
+    phone.running("org.example.Player")
+    done = phone.run("clean")
+    assert done.returncode == 0 and "left out" in done.stderr
+    # Also left out: the grant before the other line with that id.
+    assert done.stdout == (
+        "cccc3333\ndddd_444\nremoved 2\n" if forged_first else "dddd_444\nremoved 1\n"
+    )
+    assert not {"aaaa1111", "bbbb2222"} & set(phone.unexported)
+
+
+def test_without_a_runtime_directory_nothing_is_removed(phone, tmp_path):
+    # flatpak ps then lists no app although some run.
+    unset = dict(phone.env)
+    del unset["XDG_RUNTIME_DIR"]
+    for env in (unset, dict(phone.env, XDG_RUNTIME_DIR=str(tmp_path / "missing"))):
+        for args in (["clean"], ["clean", "--dry-run"], ["list"]):
+            done = phone.run(*args, env=env)
+            assert done.returncode == 1 and done.stdout == ""
+            assert "cannot tell which apps are running" in done.stderr
+    assert phone.unexported == [] and phone.calls == []
 
 
 def test_without_flatpak_or_portal_nothing_is_removed(phone, tmp_path):

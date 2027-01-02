@@ -7,7 +7,8 @@
 #   fp6-doc-grants clean [--dry-run]  remove every grant that is not kept and
 #                                     whose apps do not run; prints the ids
 #                                     and their number
-#   fp6-doc-grants remove <id>        remove one grant now
+#   fp6-doc-grants remove <id>        remove one grant now, kept or not; it is
+#                                     no longer kept when it is picked again
 #   fp6-doc-grants keep <id>          leave this grant out of clean
 #   fp6-doc-grants unkeep <id>        let clean remove it again
 #
@@ -21,7 +22,10 @@
 # skips the apps "flatpak ps" lists. An app that stored the path (a
 # download or watch folder) needs its grant kept. Kept grants are lines
 # "app<TAB>path" in $XDG_CONFIG_HOME/fp6-doc-grants/keep, not ids: the
-# same folder picked again gets a new id.
+# same folder picked again gets a new id. keep, unkeep and remove change
+# that file one at a time (the directory keep.lock beside it). A keep
+# file that cannot be read stops every subcommand: clean must not take
+# it for "nothing is kept".
 export LC_ALL=C
 
 KEEP="${XDG_CONFIG_HOME:-$HOME/.config}/fp6-doc-grants/keep"
@@ -59,9 +63,20 @@ split() {
 # too many fields, one with a newline a line that is cut off and a rest:
 # such a line and the grant before it are left out, so they are neither
 # listed nor removed. A line with an id the portal does not know is left
-# out as well.
+# out as well. A rest that looks like a grant needs the id of a real
+# one, and that id then begins two lines: every grant with it and the
+# grant before each of the two lines are left out.
 load() {
 	command -v flatpak >/dev/null 2>&1 || fail "flatpak is not installed"
+	# Without it flatpak ps finds no app and still ends with status 0.
+	if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "$XDG_RUNTIME_DIR" ]; then
+		fail "cannot tell which apps are running: XDG_RUNTIME_DIR is not set"
+	fi
+	if [ -e "$KEEP" ] || [ -L "$KEEP" ]; then
+		if [ ! -f "$KEEP" ] || [ ! -r "$KEEP" ]; then
+			fail "cannot read $KEEP, which says what is kept"
+		fi
+	fi
 	listed=$(flatpak documents --columns=id,application,origin </dev/null) ||
 		fail "the document portal does not answer"
 	known=$(flatpak documents --columns=id </dev/null) ||
@@ -74,6 +89,10 @@ load() {
 	group_id=
 	group_path=
 	skipped=0
+	# A line "id<TAB>id of the grant before" for each id that began a line.
+	begun=$NL
+	# The ids to leave out after all, one per line.
+	out=
 	if [ -z "$listed" ] || [ "$listed" = "$NONE" ]; then
 		return 0
 	fi
@@ -86,6 +105,20 @@ load() {
 		esac
 		if [ "$good" = 1 ]; then
 			case $app in *[!A-Za-z0-9._-]*) good=0 ;; esac
+		fi
+		# The id of a grant begins the line, whatever follows.
+		first=
+		case $line in ?*"$TAB"*) first=${line%%"$TAB"*} ;; esac
+		case "$NL$known$NL" in *"$NL$first$NL"*) ;; *) first= ;; esac
+		if [ -n "$first" ]; then
+			case $begun in
+			*"$NL$first$TAB"*)
+				before=${begun#*"$NL$first$TAB"}
+				out="$out$first$NL${before%%"$NL"*}$NL"
+				good=0
+				;;
+			*) begun="$begun$first$TAB$group_id$NL" ;;
+			esac
 		fi
 		# A further app of the grant above: flatpak leaves id and path empty.
 		if [ "$good" = 1 ] && [ -z "$id$path" ] && [ -n "$app" ] && [ -n "$group_id" ]; then
@@ -111,14 +144,26 @@ load() {
 $listed
 EOF
 	ROWS="$ROWS$group"
+	if [ -n "$out" ]; then
+		all=$ROWS
+		ROWS=
+		while IFS= read -r row; do
+			[ -n "$row" ] || continue
+			case "$NL$out" in *"$NL${row%%"$TAB"*}$NL"*) continue ;; esac
+			ROWS="$ROWS$row$NL"
+		done <<EOF
+$all
+EOF
+	fi
 	if [ "$skipped" != 0 ]; then
-		echo "fp6-doc-grants: left out $skipped lines with a tab or a line break in the path" >&2
+		echo "fp6-doc-grants: left out $skipped lines and the grants next to them:" \
+			"a tab or a line break in a path" >&2
 	fi
 }
 
 # Is the line "app<TAB>path" in the keep file?
 kept() {
-	[ -r "$KEEP" ] || return 1
+	[ -f "$KEEP" ] || return 1
 	while IFS= read -r entry || [ -n "$entry" ]; do
 		[ "$entry" = "$1" ] && return 0
 	done <"$KEEP"
@@ -197,49 +242,81 @@ EOF
 	return "$failed"
 }
 
-remove() {
+# MINE: the lines "app<TAB>path" of the grant $1, one for each app.
+lines_of() {
 	check_id "$1"
 	load
-	case "$NL$ROWS" in
-	*"$NL$1$TAB"*) ;;
-	*) fail "no grant with the id $1" ;;
-	esac
+	MINE=
+	while IFS= read -r row; do
+		[ -n "$row" ] || continue
+		split "$row"
+		[ "$id" = "$1" ] && MINE="$MINE$app$TAB$path$NL"
+	done <<EOF
+$ROWS
+EOF
+	[ -n "$MINE" ] || fail "no grant with the id $1"
+}
+
+unlock() {
+	rmdir "$KEEP.lock" 2>/dev/null
+}
+
+# Write the keep file with the lines of MINE ($1: 1) or without them
+# (0). Only one run at a time reads and writes it: two would each write
+# what they read and lose the other's line. The new file takes the place
+# of the old one in one step, so clean never reads half of it.
+store() {
+	# The paths are the user's own business.
+	umask 077
+	mkdir -p "${KEEP%/*}" || fail "cannot write $KEEP"
+	tries=0
+	until mkdir "$KEEP.lock" 2>/dev/null; do
+		tries=$((tries + 1))
+		if [ "$tries" -ge 50 ]; then
+			fail "cannot write $KEEP: $KEEP.lock is there; remove it if no other fp6-doc-grants runs"
+		fi
+		# Parts of a second where sleep knows them.
+		sleep 0.2 2>/dev/null || sleep 1
+	done
+	trap unlock EXIT
+	trap 'exit 1' HUP INT TERM
+	others=
+	if [ -f "$KEEP" ]; then
+		while IFS= read -r entry || [ -n "$entry" ]; do
+			[ -n "$entry" ] || continue
+			case "$NL$MINE" in
+			*"$NL$entry$NL"*) ;;
+			*) others="$others$entry$NL" ;;
+			esac
+		done <"$KEEP" || fail "cannot read $KEEP"
+	fi
+	[ "$1" = 1 ] || MINE=
+	if ! { printf '%s%s' "$others" "$MINE" >"$KEEP.$$" && mv "$KEEP.$$" "$KEEP"; }; then
+		rm -f "$KEEP.$$"
+		fail "cannot write $KEEP"
+	fi
+	unlock
+	trap - EXIT HUP INT TERM
+}
+
+remove() {
+	lines_of "$1"
 	unexport "$1" || fail "could not remove $1"
+	# Removed on purpose: picked again it is not kept by itself.
+	was_kept=0
+	while IFS= read -r mine; do
+		[ -n "$mine" ] || continue
+		kept "$mine" && was_kept=1
+	done <<EOF
+$MINE
+EOF
+	[ "$was_kept" = 0 ] || store 0
 }
 
 # $1: id, $2: 1 keeps every app's line of the grant, 0 drops them.
 set_kept() {
-	check_id "$1"
-	load
-	mine=
-	while IFS= read -r row; do
-		[ -n "$row" ] || continue
-		split "$row"
-		[ "$id" = "$1" ] && mine="$mine$app$TAB$path$NL"
-	done <<EOF
-$ROWS
-EOF
-	[ -n "$mine" ] || fail "no grant with the id $1"
-	others=
-	if [ -r "$KEEP" ]; then
-		while IFS= read -r entry || [ -n "$entry" ]; do
-			[ -n "$entry" ] || continue
-			case "$NL$mine" in
-			*"$NL$entry$NL"*) ;;
-			*) others="$others$entry$NL" ;;
-			esac
-		done <"$KEEP"
-	fi
-	[ "$2" = 1 ] || mine=
-	# The paths are the user's own business.
-	umask 077
-	if ! {
-		mkdir -p "${KEEP%/*}" &&
-			printf '%s%s' "$others" "$mine" >"$KEEP.tmp" &&
-			mv "$KEEP.tmp" "$KEEP"
-	}; then
-		fail "cannot write $KEEP"
-	fi
+	lines_of "$1"
+	store "$2"
 }
 
 case "$#:${1:-}:${2:-}" in
