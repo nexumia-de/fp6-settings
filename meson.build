@@ -24,6 +24,8 @@ install_data(
   'fp6_settings/calls.py',
   'fp6_settings/calls_group.py',
   'fp6_settings/demo.py',
+  'fp6_settings/grants.py',
+  'fp6_settings/grants_group.py',
   'fp6_settings/group.py',
   'fp6_settings/host.py',
   'fp6_settings/location.py',
@@ -50,6 +52,7 @@ install_data(
 
 config = configuration_data()
 config.set('APP_ID', app_id)
+config.set('BINDIR', get_option('prefix') / get_option('bindir'))
 configure_file(
   input: 'fp6_settings/config.py.in',
   output: 'config.py',
@@ -80,6 +83,25 @@ configure_file(
   install_dir: get_option('bindir'),
   install_mode: 'rwxr-xr-x',
 )
+
+# The clean-up of file access: a command for the user and the user units
+# that run it daily. Below the data directory, where the user manager
+# looks for units with a prefix in the home directory (~/.local/share)
+# as well as with /usr and /usr/local; the timer is enabled by the app's
+# switch, not here (docs/settings.md).
+install_data('host/fp6-doc-grants',
+  install_dir: get_option('bindir'),
+  install_mode: 'rwxr-xr-x',
+)
+userunitdir = get_option('datadir') / 'systemd' / 'user'
+configure_file(
+  input: 'data/systemd/fp6-doc-grants.service.in',
+  output: 'fp6-doc-grants.service',
+  configuration: config,
+  install: true,
+  install_dir: userunitdir,
+)
+install_data('data/systemd/fp6-doc-grants.timer', install_dir: userunitdir)
 
 desktop = files('data' / app_id + '.desktop')
 metainfo = files('data' / app_id + '.metainfo.xml')

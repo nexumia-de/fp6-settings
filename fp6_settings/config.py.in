@@ -1,2 +1,4 @@
 # Written by meson from config.py.in.
 APP_ID = "@APP_ID@"
+# Where the commands of this repository are installed (host/).
+BINDIR = "@BINDIR@"

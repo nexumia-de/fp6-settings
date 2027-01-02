@@ -2,7 +2,7 @@
 type: Reference
 title: Settings
 description: What each setting of FP6 Settings shows, which command and files it uses, and what was checked on the phone.
-tags: [wifi, firewall, sim, modem, push, unifiedpush]
+tags: [wifi, firewall, sim, modem, push, unifiedpush, flatpak, portal]
 generated: { by: claude-code/2.1.332, at: 2026-12-22T21:55:00Z }
 ---
 
@@ -120,6 +120,67 @@ The fake location switch only repeats the last `fp6-fake-location on`:
 a position is set in a terminal once, the switch is insensitive before
 that. On makes the tool switch the real sources off and restart the
 location service; apps using the position should be restarted.
+
+# File Access
+
+A file or folder picked in an app's file chooser stays readable and
+writable for that app for good: the document portal stores every grant
+(xdg-desktop-portal 1.22.1 has no setting for it). `fp6-doc-grants`
+lists the grants and removes them; the app shows its list and runs it.
+
+| Row | Change | State |
+|---|---|---|
+| Daily Clean-Up | `systemctl --user enable --now` / `disable --now fp6-doc-grants.timer` | unit active |
+| one row per file or folder | pin button: `fp6-doc-grants keep <id>` / `unkeep <id>`; bin button: `fp6-doc-grants remove <id>` | `fp6-doc-grants list` |
+
+`fp6-doc-grants` is part of this repository (`host/fp6-doc-grants`) and
+is installed with the app, like its two user units
+([install](install.md)); it runs as the user and also works from a
+terminal.
+
+| Command | |
+|---|---|
+| `list` | one line for each grant and app, tab separated: id, app id (empty for a grant without an app), kept `0`/`1`, app running `0`/`1`, path |
+| `clean [--dry-run]` | removes every grant that is not kept and none of whose apps runs; prints the removed ids and `removed <n>` (`would remove <n>`) |
+| `remove <id>` | removes one grant now, also a kept one or one in use |
+| `keep <id>`, `unkeep <id>` | leaves the grant out of `clean`, or not |
+
+It reads `flatpak documents --columns=id,application,origin` and
+`flatpak ps --columns=application`, and removes with `flatpak
+document-unexport --doc-id <id>`, which asks the running portal. It
+never uses `flatpak permission-remove`, which changes the stored table
+behind the portal's back.
+
+What `clean` leaves alone, and why:
+
+- **Apps that run.** A grant that is removed while the app has the file
+  open breaks that use. An app counts as running while `flatpak ps`
+  lists it.
+- **Kept grants.** Some apps store the path and open it again later (a
+  download folder, a folder that is watched); without the grant that
+  fails, often without a message. Kept grants are lines
+  `app id<TAB>path` in `~/.config/fp6-doc-grants/keep`
+  (`$XDG_CONFIG_HOME`), not ids, because the same folder picked again
+  gets a new id. A grant of several apps is kept for all of them.
+- **Paths with a tab or a line break.** flatpak prints paths as they
+  are, so such a line cannot be read safely: it and the grant before it
+  are left out of every subcommand, with a note on stderr. They can only
+  be removed with `flatpak document-unexport`.
+
+Without flatpak, or when the portal or `flatpak ps` does not answer, the
+command removes nothing and ends with status 1. A grant that cannot be
+removed does not stop `clean`; the status is 1 then.
+
+`fp6-doc-grants.timer` runs `fp6-doc-grants clean` once a day at a
+random time within an hour after midnight, or after the next login when
+the phone was off (`Persistent=true`), at the lowest priority.
+Installing does not enable it; the switch does.
+
+In the window the switch is in the group and the grants in a list below
+it, by file name with the names of their apps ("No app" for a grant
+without one). A grant that is removed cannot be given back from here,
+so there is no Undo: the toast says "Removed; the app can ask again",
+and the app gets the file back when it is picked again.
 
 # SIM
 
@@ -311,3 +372,19 @@ checked with `nmcli --offline` (NetworkManager 1.58). Window checked at
 2026-12-22 and not run on the phone since: reading both name properties
 with `nmcli -t -f`, the order of NetworkManager's sections, and the
 locally administered bit of the Wi-Fi address.
+
+File Access (2027-01-02): on the phone as the user, `fp6-doc-grants
+list` and `clean --dry-run` against the real portal (three grants, each
+line with five fields; BusyBox ash, flatpak 1.18.6). Nothing was removed
+or kept there and the timer was not installed or enabled, so **not
+verified** on the phone: `remove`, a real `clean`, `keep`, and the
+switch. Those were tested against a fake `flatpak` with BusyBox ash and
+with bash. Read in the sources, not seen on the phone: a grant of
+several apps is printed as one line with id and path and one more line
+for each further app with both empty, a grant without an app has an
+empty app column, an empty list is the line "No documents found"
+(flatpak 1.18.6, `app/flatpak-builtins-document-list.c`); ids are made
+of letters, digits and `_` (xdg-desktop-portal 1.22.1,
+`xdp_generate_token`). The unit files passed `systemd-analyze --user
+verify`; the group's narrowest width was measured with `DemoHost` (123
+px with a long file name), no screenshot was taken.
