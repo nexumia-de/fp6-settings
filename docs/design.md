@@ -18,8 +18,9 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   what the setting does or what a change costs. One kind of row per
   boxed list (P2): an area's settings in its titled group, its
   read-only values (Mobile Network, Apps Using Push), its one action
-  (Back Up Now) or its list (the files of File Access, each with a
-  button to keep and one to remove it) in an untitled group right
+  (Back Up Now) or its list (the files of File Access in one expander
+  row, folded at first because the list has no limit; each file with a
+  button to pin and one to remove it) in an untitled group right
   below (`SettingGroup.values()`).
   Within a group the rows people change come first (P10).
 - **Troubleshooting**: the repair actions (Repair VoLTE, Restart Push
@@ -54,8 +55,9 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   switched back (a trusted Wi-Fi network), answers with a toast that
   offers Undo; `SettingGroup.start(…, success=…, undo=…)` and
   `toast(text, undo)` carry it. Where the app cannot undo it (file
-  access, which only the other app's file chooser gives back), the
-  toast says how to get it back ("Removed; the app can ask again").
+  access, which only the other app's file chooser gives back), it asks
+  first with an `AdwAlertDialog` whose destructive answer is the
+  action ("Remove Access?"), the only confirmation in the app.
 - **Unavailable** settings stay visible and insensitive with the reason
   in the subtitle.
 - Light and dark follow the system; Preferences offer Follow System,

@@ -39,8 +39,22 @@ def test_load_lists_grants_by_name_with_app_names():
     assert state.available and state.timer.loaded and not state.timer.active
     assert [(g.name, g.apps, g.kept, g.running) for g in state.grants] == [
         ("Holiday.jpg", ("Chat",), False, False),
-        ("Maps", ("Maps",), True, True),
+        ("Maps", ("Maps", "Chat"), True, True),
         ("Old Letter.pdf", (), False, False),
+    ]
+
+
+def test_folder_is_shown_from_the_home_directory():
+    assert grants.folder("/home/demo/Pictures/Trip/Holiday.jpg", "/home/demo") == "~/Pictures/Trip"
+    assert grants.folder("/home/demo/Music/", "/home/demo/") == "~"
+    assert grants.folder("/home/demonstration/a", "/home/demo") == "/home/demonstration"
+    assert grants.folder("/media/card/Films", "/home/demo") == "/media/card"
+    assert grants.folder("/Films", "/home/demo") == "/"
+    assert grants.folder("/", "") == "/"
+    assert [grant.folder for grant in grants.load(DemoHost()).grants] == [
+        "~/Pictures",
+        "~",
+        "~/Documents",
     ]
 
 

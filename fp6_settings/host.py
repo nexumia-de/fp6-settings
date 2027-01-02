@@ -35,6 +35,11 @@ class Result(NamedTuple):
 
 
 class Host:
+    @property
+    def home(self):
+        """The user's home directory."""
+        return os.path.expanduser("~")
+
     def run(self, argv, timeout=20):
         """Run argv as the user; never raises for a failing command."""
         # Parsed output must not depend on the user's language.

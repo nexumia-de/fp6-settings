@@ -12,7 +12,7 @@ otherwise need a terminal, on one page:
 - **Location**: which apps may read the position, and a fake position
   for all of them.
 - **File Access**: the files and folders that stay open to the apps
-  they were picked in; keep or remove one, and a daily clean-up of the
+  they were picked in; pin or remove one, and a daily clean-up of the
   rest.
 - **SIM**: which of the two SIMs (eSIM or physical) the modem uses, and
   the mobile network it is on.

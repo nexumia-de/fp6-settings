@@ -34,3 +34,4 @@ def test_http_get_and_app_name_do_not_raise():
     assert Host().http_get("not a url").code == 1
     assert Host().http_get("http://127.0.0.1:9/", timeout=2).code == 1
     assert Host().app_name("org.example.NoSuchApp") is None
+    assert Host().home.startswith("/")

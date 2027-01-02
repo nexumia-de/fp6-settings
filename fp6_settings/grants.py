@@ -28,6 +28,8 @@ class Grant:
     kept: bool = False
     # One of its apps runs, so the clean-up skips it this time.
     running: bool = False
+    # Where it is, for the user: its folder, the home directory as "~".
+    folder: str = ""
 
     @property
     def name(self):
@@ -65,6 +67,15 @@ def parse_list(text):
     return list(grants.values())
 
 
+def folder(path, home):
+    """The folder of `path` as shown: "~/Pictures" below `home`."""
+    parent = os.path.dirname(path.rstrip("/")) or "/"
+    home = home.rstrip("/")
+    if home and (parent == home or parent.startswith(home + "/")):
+        return "~" + parent[len(home) :]
+    return parent
+
+
 def load(host):
     available = host.executable(TOOL)
     listed = host.run([TOOL, "list"]) if available else None
@@ -75,6 +86,7 @@ def load(host):
             tuple(host.app_name(app) or app for app in grant.apps),
             grant.kept,
             grant.running,
+            folder(grant.path, host.home),
         )
         for grant in (parse_list(listed.out) if listed else [])
     ]
@@ -99,5 +111,6 @@ def set_kept(host, grant, on):
 
 def remove(host, grant):
     """Close the file or folder to its apps now, also if it is kept or
-    in use; an app gets it back when the user picks it again."""
+    in use; an app gets it back when the user picks it again, and it is
+    not kept then."""
     return host.run([TOOL, "remove", grant.id])

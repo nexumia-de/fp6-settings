@@ -38,7 +38,8 @@ def window(app):
 
 def settled(window):
     """No change runs and the window shows the state after it."""
-    return window.loaded and not (window.push.busy or window.wifi.busy or window._loading)
+    busy = window.push.busy or window.wifi.busy or window.grants.busy
+    return window.loaded and not (busy or window._loading)
 
 
 def server(window):
@@ -47,6 +48,10 @@ def server(window):
 
 def trust(window):
     window.wifi.add_row.activate()
+
+
+def remove_access(window):
+    next(iter(window.grants.remove_buttons.values())).emit("clicked")
 
 
 def preferences(window):
@@ -86,6 +91,10 @@ def change_server(dialog):
 def enter_server(dialog):
     dialog.entry.set_text(push.PRESETS[1][0])
     dialog.entry.emit("entry-activated")
+
+
+def confirm_removal(dialog):
+    button(dialog, "Remove").emit("clicked")
 
 
 def choose_network(dialog):
@@ -135,6 +144,8 @@ def left(refs):
         (server, enter_server),
         (trust, cancel),
         (trust, choose_network),
+        (remove_access, cancel),
+        (remove_access, confirm_removal),
         (preferences, cancel),
         (about, cancel),
         (report, cancel),

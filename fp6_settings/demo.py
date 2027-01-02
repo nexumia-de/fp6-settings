@@ -44,6 +44,7 @@ class DemoHost:
         # None: no Bluetooth controller.
         self.bluetooth = True
         self.paired = 2
+        self.home = "/home/demo"
         # False: no flatpak command.
         self.flatpak = True
         # The location portal's table: accuracy by app id.
@@ -55,10 +56,12 @@ class DemoHost:
         # What fp6-fake-location was last switched on with.
         self.fake_state = "point 48.1 11.5 5 10\n"
         # The document portal's files, as fp6-doc-grants lists them:
-        # [id, app id or "", kept, app running, path].
+        # [id, app id or "", kept, app running, path], a line for each
+        # app of a grant.
         self.grants = [
             ["aaaa1111", "org.example.Chat", False, False, "/home/demo/Pictures/Holiday.jpg"],
             ["bbbb2222", "org.example.Maps", True, True, "/home/demo/Maps"],
+            ["bbbb2222", "org.example.Chat", True, False, "/home/demo/Maps"],
             ["cccc3333", "", False, False, "/home/demo/Documents/Old Letter.pdf"],
         ]
         # False: the document portal does not answer.
