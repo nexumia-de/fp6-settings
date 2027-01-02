@@ -11,6 +11,10 @@ def test_run_uses_the_c_locale():
     assert Host().run(["sh", "-c", "echo $LC_ALL"]).out == "C\n"
 
 
+def test_run_replaces_bytes_that_are_not_text():
+    assert Host().run(["printf", "a\\377b\\n"]).out == "a\ufffdb\n"
+
+
 def test_missing_program_and_timeout_do_not_raise():
     assert Host().run(["/nonexistent/program"]).code == NOT_FOUND
     assert Host().run(["sleep", "5"], timeout=0.1).code == TIMED_OUT

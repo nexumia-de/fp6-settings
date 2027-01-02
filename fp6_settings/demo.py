@@ -5,7 +5,7 @@ No GTK."""
 
 import json
 
-from fp6_settings import android, apps, backup, calls, location, push, sim, wifi
+from fp6_settings import android, apps, backup, calls, grants, location, push, sim, wifi
 from fp6_settings.host import HTTP_ERROR, NOT_FOUND, Result
 
 HOME = "11111111-1111-4111-8111-111111111111"
@@ -31,7 +31,7 @@ class DemoHost:
         # UUID of the connected network, or None.
         self.active = HOME
         self.slot = 2
-        self.tools = {wifi.TOOL, sim.TOOL, calls.GAIN_TOOL, location.FAKE_TOOL}
+        self.tools = {wifi.TOOL, sim.TOOL, calls.GAIN_TOOL, location.FAKE_TOOL, grants.TOOL}
         # The firewall also drops announcements outside trusted Wi-Fi.
         self.quiet = True
         # addr_assign_type of the Wi-Fi device: 3 set by NetworkManager.
@@ -54,6 +54,15 @@ class DemoHost:
         }
         # What fp6-fake-location was last switched on with.
         self.fake_state = "point 48.1 11.5 5 10\n"
+        # The document portal's files, as fp6-doc-grants lists them:
+        # [id, app id or "", kept, app running, path].
+        self.grants = [
+            ["aaaa1111", "org.example.Chat", False, False, "/home/demo/Pictures/Holiday.jpg"],
+            ["bbbb2222", "org.example.Maps", True, True, "/home/demo/Maps"],
+            ["cccc3333", "", False, False, "/home/demo/Documents/Old Letter.pdf"],
+        ]
+        # False: the document portal does not answer.
+        self.portal = True
         self.user_calls = []
         self.gain = 1
         # Units by (name, user unit?): [active state, unit file state];
@@ -68,6 +77,7 @@ class DemoHost:
             (apps.PORTAL, True): ["active", "static"],
             (push.SERVICE, True): ["active", "enabled"],
             (location.FAKE_UNIT, True): ["inactive", "disabled"],
+            (grants.TIMER, True): ["inactive", "disabled"],
         }
         # The push distributor: status, provider, its URL, and the
         # registered apps as (token, service name, description).
@@ -207,6 +217,27 @@ class DemoHost:
         rows += [f"location\tlocation\t{app}\t{acc},0\t0x00" for app, acc in self.location.items()]
         return Result(0, "\n".join(rows) + "\n", "")
 
+    def _doc_grants(self, argv):
+        """fp6-doc-grants list, keep, unkeep and remove."""
+        if not self.portal:
+            return Result(1, "", "fp6-doc-grants: the document portal does not answer\n")
+        if argv[1] == "list":
+            lines = [
+                f"{doc}\t{app}\t{int(kept)}\t{int(running)}\t{path}\n"
+                for doc, app, kept, running, path in self.grants
+            ]
+            return Result(0, "".join(lines), "")
+        self.user_calls.append(list(argv))
+        mine = [grant for grant in self.grants if grant[0] == argv[2]]
+        if not mine:
+            return Result(1, "", f"fp6-doc-grants: no grant with the id {argv[2]}\n")
+        for grant in mine:
+            if argv[1] == "remove":
+                self.grants.remove(grant)
+            else:
+                grant[2] = argv[1] == "keep"
+        return Result(0, "", "")
+
     def _bluetoothctl(self, argv):
         if self.bluetooth is None:
             return Result(1, "No default controller available\n", "")
@@ -229,6 +260,8 @@ class DemoHost:
             return self._flatpak(argv)
         if argv[0] == "bluetoothctl":
             return self._bluetoothctl(argv)
+        if argv[0] == grants.TOOL:
+            return self._doc_grants(argv)
         if argv[0] == location.FAKE_TOOL:
             self.user_calls.append(list(argv))
             self.units[(location.FAKE_UNIT, True)][0] = "active" if argv[1] == "on" else "inactive"

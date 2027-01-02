@@ -9,11 +9,24 @@ from dataclasses import dataclass
 from gi.repository import Adw, Gio, Gtk
 from phosh_toolkit import closing, tasks
 
-from fp6_settings import NAME, android, apps, backup, calls, location, privacy, push, sim, wifi
+from fp6_settings import (
+    NAME,
+    android,
+    apps,
+    backup,
+    calls,
+    grants,
+    location,
+    privacy,
+    push,
+    sim,
+    wifi,
+)
 from fp6_settings.android_group import AndroidGroup
 from fp6_settings.apps_group import AppsGroup
 from fp6_settings.backup_group import BackupGroup
 from fp6_settings.calls_group import CallsGroup
+from fp6_settings.grants_group import GrantsGroup
 from fp6_settings.location_group import LocationGroup
 from fp6_settings.privacy_group import PrivacyGroup
 from fp6_settings.push_group import PushGroup
@@ -26,6 +39,7 @@ SETTINGS = (
     ("wifi", wifi, WifiGroup),
     ("privacy", privacy, PrivacyGroup),
     ("location", location, LocationGroup),
+    ("grants", grants, GrantsGroup),
     ("sim", sim, SimGroup),
     ("calls", calls, CallsGroup),
     ("push", push, PushGroup),
@@ -40,6 +54,7 @@ class State:
     wifi: wifi.State
     privacy: privacy.State
     location: location.State
+    grants: grants.State
     sim: sim.State
     calls: calls.State
     push: push.State
