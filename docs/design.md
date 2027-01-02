@@ -12,13 +12,16 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   set in `fp6_settings/style.css` and used in the icon. Chosen as a
   neutral "system" colour; no other nexumia app uses it.
 - **Layout**: one scrolling `AdwPreferencesPage` with one group per
-  area (Trusted Wi-Fi, Privacy, Location, SIM, Calls, Push, Backup,
-  Android, Apps) and a
+  area (Trusted Wi-Fi, Privacy, Location, File Access, SIM, Calls,
+  Push, Backup, Android, Apps) and a
   Troubleshooting group at the end; a group or row description says
   what the setting does or what a change costs. One kind of row per
   boxed list (P2): an area's settings in its titled group, its
-  read-only values (Mobile Network, Apps Using Push) or its one action
-  (Back Up Now) in an untitled group right below (`SettingGroup.values()`).
+  read-only values (Mobile Network, Apps Using Push), its one action
+  (Back Up Now) or its list (the files of File Access in one expander
+  row, folded at first because the list has no limit; each file with a
+  button to pin and one to remove it) in an untitled group right
+  below (`SettingGroup.values()`).
   Within a group the rows people change come first (P10).
 - **Troubleshooting**: the repair actions (Repair VoLTE, Restart Push
   Service, Repair App Start) sit together in the last group, each with
@@ -51,7 +54,10 @@ Rules: phosh-toolkit `docs/design.md` and `docs/adaptive-libadwaita.md`.
   switching back; no confirmation dialogs. A removal, which cannot be
   switched back (a trusted Wi-Fi network), answers with a toast that
   offers Undo; `SettingGroup.start(…, success=…, undo=…)` and
-  `toast(text, undo)` carry it.
+  `toast(text, undo)` carry it. Where the app cannot undo it (file
+  access, which only the other app's file chooser gives back), it asks
+  first with an `AdwAlertDialog` whose destructive answer is the
+  action ("Remove Access?"), the only confirmation in the app.
 - **Unavailable** settings stay visible and insensitive with the reason
   in the subtitle.
 - Light and dark follow the system; Preferences offer Follow System,

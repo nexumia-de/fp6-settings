@@ -25,6 +25,8 @@ app through an internal interface.
 | `units.py` | systemd units, system and user: `query` (loaded, active, activating, failed, enabled) and `change` with `systemctl`. |
 | `calls.py`, `backup.py`, `android.py`, `apps.py` | Settings that are units and files, same shape as `wifi.py`. |
 | `privacy.py`, `location.py` | Settings that are other programs' own state: NetworkManager's connection setting, the location portal's permission table (`flatpak permissions`), `fp6-fake-location`; changed as the user, no pkexec. |
+| `grants.py` | File access: the document portal's grants from `fp6-doc-grants list`, kept and removed with that command as the user, and the user timer of its daily clean-up. |
+| `host/` | Commands of this repository that the settings run: `fp6-call-gain` (root, installed by hand), `fp6-doc-grants` (user, installed with the app). POSIX sh, also for BusyBox. |
 | `nm_config.py` | Defaults for connections from `NetworkManager --print-config`: order of the sections, `match-device`. |
 | `push.py`, `push_config.py` | The push distributor: state, server and apps from its D-Bus management interface (`busctl`), or from its config files when it does not run; the server change. |
 | `group.py` | `SettingGroup`: `show(state)` calls the subclass's `update`, `start(change, …)` runs a change in a worker (`phosh_toolkit.tasks`), toasts and asks for a reload; `values()` (an untitled group below), `repairs` (rows for Troubleshooting), `problem` (a `Problem` for the banner), `open_dialog(dialog)` (shows it and lets go of it when it closes); row helpers. |

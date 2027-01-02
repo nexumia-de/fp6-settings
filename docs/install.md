@@ -24,10 +24,25 @@ meson install -C _build
 
 Installed: `bin/fp6-settings`, the package and the toolkit's
 `phosh_toolkit` under `share/fp6-settings/`, the desktop file, metainfo
-and icon; the icon cache and the desktop database of the prefix are
+and icon, and for [File Access](settings.md#file-access) the command
+`bin/fp6-doc-grants` with the user units `fp6-doc-grants.service` and
+`.timer` under `share/systemd/user/`; the icon cache and the desktop database of the prefix are
 refreshed, without which a running Phosh does not show a new icon.
 Update: `git pull --recurse-submodules`, then
 `meson install -C _build` again. Remove: `ninja -C _build uninstall`.
+
+The user manager reads units from `~/.local/share/systemd/user`
+(`systemd-analyze --user unit-paths`; with `--prefix=/usr` it is
+`/usr/share/systemd/user`), so the timer is found without a further
+step. It is not enabled by installing: the switch "Daily Clean-Up"
+does that. After an update that changed a unit file, once:
+
+```sh
+systemctl --user daemon-reload
+```
+
+Before removing the app switch "Daily Clean-Up" off, or the enabled
+timer's link stays in `~/.config/systemd/user/timers.target.wants/`.
 
 # polkit actions
 

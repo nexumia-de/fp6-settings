@@ -35,13 +35,25 @@ class Result(NamedTuple):
 
 
 class Host:
+    @property
+    def home(self):
+        """The user's home directory."""
+        return os.path.expanduser("~")
+
     def run(self, argv, timeout=20):
         """Run argv as the user; never raises for a failing command."""
         # Parsed output must not depend on the user's language.
         env = dict(os.environ, LC_ALL="C")
         try:
+            # A file name need not be text: its odd bytes are replaced.
             done = subprocess.run(
-                argv, capture_output=True, text=True, timeout=timeout, env=env, check=False
+                argv,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=timeout,
+                env=env,
+                check=False,
             )
         except FileNotFoundError:
             return Result(NOT_FOUND, "", f"{argv[0]}: not found")

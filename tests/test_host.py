@@ -11,6 +11,10 @@ def test_run_uses_the_c_locale():
     assert Host().run(["sh", "-c", "echo $LC_ALL"]).out == "C\n"
 
 
+def test_run_replaces_bytes_that_are_not_text():
+    assert Host().run(["printf", "a\\377b\\n"]).out == "a\ufffdb\n"
+
+
 def test_missing_program_and_timeout_do_not_raise():
     assert Host().run(["/nonexistent/program"]).code == NOT_FOUND
     assert Host().run(["sleep", "5"], timeout=0.1).code == TIMED_OUT
@@ -30,3 +34,4 @@ def test_http_get_and_app_name_do_not_raise():
     assert Host().http_get("not a url").code == 1
     assert Host().http_get("http://127.0.0.1:9/", timeout=2).code == 1
     assert Host().app_name("org.example.NoSuchApp") is None
+    assert Host().home.startswith("/")

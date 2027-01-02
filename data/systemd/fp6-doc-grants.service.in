@@ -1,0 +1,11 @@
+# Written by meson from fp6-doc-grants.service.in.
+[Unit]
+Description=Remove the file access apps no longer use
+Documentation=https://github.com/nexumia-de/fp6-settings/blob/main/docs/settings.md#file-access
+
+[Service]
+Type=oneshot
+ExecStart=@BINDIR@/fp6-doc-grants clean
+# Never in the way of what the user is doing.
+Nice=19
+IOSchedulingClass=idle

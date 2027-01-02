@@ -1,0 +1,13 @@
+# Enabled by the switch "Daily Clean-Up" of FP6 Settings, not by installing.
+[Unit]
+Description=Daily removal of the file access apps no longer use
+Documentation=https://github.com/nexumia-de/fp6-settings/blob/main/docs/settings.md#file-access
+
+[Timer]
+OnCalendar=daily
+# A day missed while the phone was off is made up for after the login.
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
