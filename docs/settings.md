@@ -398,7 +398,7 @@ with `nmcli -t -f`, the order of NetworkManager's sections, and the
 locally administered bit of the Wi-Fi address.
 
 File Access (2027-01-02): on the phone as the user, `fp6-doc-grants
-list` and `clean --dry-run` against the real portal (three grants, each
+list` and `clean --dry-run` against the real portal (a few grants, each
 line with five fields; BusyBox ash, flatpak 1.18.6). Nothing was removed
 or kept there and the timer was not installed or enabled, so **not
 verified** on the phone: `remove`, a real `clean`, `keep`, and the
